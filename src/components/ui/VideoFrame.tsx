@@ -11,6 +11,12 @@ const ASPECT: Record<Video['aspect'], string> = {
 const youtubeId = (link?: string) =>
   link?.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/)?.[1];
 
+/** Instagram reel/post link → its embed URL (Instagram's own player, shown as is). */
+const instagramEmbed = (link?: string) => {
+  const id = link?.match(/instagram\.com\/(?:reel|reels|p|tv)\/([\w-]+)/)?.[1];
+  return id ? `https://www.instagram.com/reel/${id}/embed/` : undefined;
+};
+
 /** YouTube / Vimeo page link → its player URL (autoplaying once clicked). */
 function toEmbedUrl(link?: string): string | undefined {
   if (!link) return undefined;
@@ -47,6 +53,24 @@ export function VideoFrame({ video, className = '' }: { video: Video; className?
     resolveImage(video.poster.src) ?? (ytId ? `https://i.ytimg.com/vi/${ytId}/maxresdefault.jpg` : undefined);
   const ambient = video.aspect === 'vertical';
   const frame = `relative overflow-hidden bg-beige ${ASPECT[video.aspect]} ${className}`;
+
+  const igUrl = instagramEmbed(video.embed);
+  if (igUrl) {
+    // Instagram's player has its own header and footer, so it gets a taller frame than 9:16.
+    return (
+      <div className={`relative overflow-hidden rounded-sm bg-white ${className.replace(/\S*h-\[\S+\]|\S*w-auto/g, '')}`}>
+        <iframe
+          src={igUrl}
+          title={video.title}
+          loading="lazy"
+          allow="autoplay; encrypted-media; picture-in-picture"
+          allowFullScreen
+          scrolling="no"
+          className="block h-[min(78svh,44rem)] w-full border-0"
+        />
+      </div>
+    );
+  }
 
   if (embedUrl) {
     return (
