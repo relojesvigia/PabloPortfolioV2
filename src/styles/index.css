@@ -147,3 +147,37 @@
     display: none;
   }
 }
+
+/* ── Chair morph (live wireframe model, src/lib/chairMorph.js) ── */
+.chair-morph .cm-wrap { position: relative; width: 100%; height: 100%; overflow: hidden; touch-action: pan-y; cursor: grab; }
+.chair-morph .cm-wrap.cm-drag { cursor: grabbing; }
+.chair-morph canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* fade the floor grid out toward the edges so it has no hard border */
+.chair-morph canvas { -webkit-mask-image: radial-gradient(ellipse 60% 58% at 50% 48%, #000 55%, transparent 100%); mask-image: radial-gradient(ellipse 60% 58% at 50% 48%, #000 55%, transparent 100%); }
+.chair-morph .cm-hud {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 0 0.25rem 0.25rem;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; pointer-events: none;
+  font-family: var(--font-sans); font-size: 10px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--cm-ink);
+}
+.chair-morph .cm-name { font-size: 11px; }
+.chair-morph .cm-name small { display: block; margin-bottom: 4px; font-size: 10px; color: var(--cm-dim); }
+.chair-morph .cm-dims { text-align: right; font-variant-numeric: tabular-nums; }
+.chair-morph .cm-dims span { margin-right: 4px; color: var(--cm-dim); }
+.chair-morph .cm-dims b { margin-right: 12px; font-weight: 500; }
+.chair-morph .cm-dims b:last-child { margin-right: 0; }
+.chair-morph .cm-dims em { font-style: normal; }
+.chair-morph .cm-dots { position: absolute; left: 50%; bottom: 0.5rem; display: flex; gap: 6px; transform: translateX(-50%); pointer-events: none; }
+.chair-morph .cm-dots i { width: 14px; height: 2px; background: var(--cm-dim); opacity: 0.4; transition: opacity 0.3s, background 0.3s; }
+.chair-morph .cm-dots i.on { background: var(--cm-ink); opacity: 1; }
+.chair-morph .cm-btn {
+  position: absolute; top: 0; right: 0; cursor: pointer; pointer-events: auto;
+  border: 1px solid rgb(var(--color-sand)); border-radius: 999px; background: transparent; padding: 5px 12px;
+  font-family: var(--font-sans); font-size: 10px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--cm-ink);
+}
+.chair-morph .cm-btn:hover { border-color: var(--cm-ink); }
+.chair-morph .cm-btn:focus-visible { outline: 2px solid var(--cm-ink); outline-offset: 3px; }
+@media (max-width: 640px) {
+  .chair-morph .cm-dots { display: none; }
+}

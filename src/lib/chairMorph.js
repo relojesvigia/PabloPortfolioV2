@@ -1,0 +1,357 @@
+/* eslint-disable */
+// @ts-nocheck
+/* ============================================================
+   ChairMorph — parametric wireframe of the Furniture Family
+   lounge chair, morphing through the design iterations.
+   Pure canvas 2D, no dependencies. Units: metres.
+   Edit KEYFRAMES to change the stages, OPTIONS for timing,
+   camera range and colours. Types: chairMorph.d.ts
+   ============================================================ */
+
+
+/* ---------- 1. PROPORTIONS ---------------------------------
+   Every keyframe is a full set of dimensions. The animation
+   morphs from one to the next. Add / remove / edit freely.
+     w      clear width between the two side frames
+     d      overall depth          armH   top of the armrest
+     seatH  top of seat cushion    backH  back-cushion height
+     tilt   back-cushion lean (deg)
+     tx     side-frame thickness (sideways)
+     armT   armrest thickness      legF/legB  front / rear leg width
+     r      corner radius of the arm bend
+------------------------------------------------------------ */
+// BASE = real VIGIA chair, from the technical drawing (VIGIA3.pdf, cm → m)
+const BASE = { w:.48, d:.70, armH:.40, seatH:.35, backH:.28, tilt:20,
+               tx:.08, armT:.06, legF:.08, legB:.07, r:.05, seatT:.08, slabH:.05,
+               legA:0, seatA:0 };   // legA = leg splay°, seatA = seat slope°
+
+const KEYFRAMES = [
+  { name:'01 · First model' },
+  { name:'02 · Back reclined',   tilt:30 },
+  { name:'03 · Legs splayed 5°', tilt:30, legA:5 },
+  { name:'04 · Seat sloped 10°', tilt:30, legA:5, seatA:10 },
+].map(k => Object.assign({}, BASE, k));
+
+/* ---------- 2. OPTIONS ------------------------------------ */
+const OPTIONS = {
+  period: 2000,        // ms between proportion changes
+  morph: 0.7,          // share of each period spent morphing (rest = hold)
+  motion: 'sway',      // 'sway' | 'none'
+  yaw: 0.92, pitch: 0.42,
+  yawMin: 15, yawMax: 85,   // degrees from the front; never looks straight at the front
+  grid: true, hud: true, button: true,
+  hiddenAlpha: 0.13,   // 0 = hide back lines completely, 1 = full x-ray
+  colors: {            // line colours – wood / leather / concrete / grid
+    wood:'#e3ad6c', leather:'#d97c46', concrete:'#8fa6b2', grid:'#ffffff',
+    ink:'#d9d2c6', dim:'#7d776e'
+  }
+};
+
+/* ---------- 3. GEOMETRY ----------------------------------- */
+const WOOD = 0, LEATHER = 1, CONCRETE = 2;
+const BOX_E = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+const box = (x0,x1,y0,y1,z0,z1) =>
+  [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]];
+
+function pushBox(out, v, c) { for (const [a,b] of BOX_E) out.push([v[a], v[b], c]); }
+
+// side frame: front leg + arm + rear leg as one arch, in the (z,y) plane
+function framePoly(p, sp) {
+  const zf = p.d/2, zb = -p.d/2, H = p.armH, r = p.r, n = 5, pts = [];
+  pts.push([zf+sp, 0, 1]);
+  for (let i = 0; i <= n; i++) { const a = i/n*Math.PI/2;
+    pts.push([zf-r+r*Math.cos(a), H-r+r*Math.sin(a), i===0||i===n]); }
+  for (let i = 0; i <= n; i++) { const a = Math.PI/2 + i/n*Math.PI/2;
+    pts.push([zb+r+r*Math.cos(a), H-r+r*Math.sin(a), i===0||i===n]); }
+  pts.push([zb-sp,0,1],[zb+p.legB-sp,0,1],[zb+p.legB,H-p.armT,1],[zf-p.legF,H-p.armT,1],[zf-p.legF+sp,0,1]);
+  return pts;
+}
+function pushExtrude(out, pts, xa, xb, c) {
+  const n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const A = pts[i], B = pts[(i+1)%n];
+    out.push([[xa,A[1],A[0]],[xa,B[1],B[0]],c]);
+    out.push([[xb,A[1],A[0]],[xb,B[1],B[0]],c]);
+    if (A[2]) out.push([[xa,A[1],A[0]],[xb,A[1],A[0]],c]);
+  }
+}
+
+function build(p) {
+  const out = [], solids = [];
+  const solid = (v, c) => { pushBox(out, v, c); solids.push(v); };
+  const zf = p.d/2, zb = -p.d/2, hw = p.w/2;
+
+  // --- leg splay: front legs lean forward, rear legs lean back (legA°)
+  const Ht = p.armH - p.armT, ta = Math.tan(p.legA*Math.PI/180), sp = Ht*ta;
+  const legShift = y => sp*(1 - y/Ht);                       // how far a leg has moved at height y
+  const shF = v => [v[0], v[1], v[2] + legShift(v[1])];
+  const shB = v => [v[0], v[1], v[2] - legShift(v[1])];
+
+  // --- seat slope: seat group pivots on its front edge, back drops (seatA°)
+  const sA = p.seatA*Math.PI/180, cs = Math.cos(sA), sn = Math.sin(sA);
+  const pz = zf - p.legF, py = p.seatH;
+  const R = v => { const dz = v[2]-pz, dy = v[1]-py; return [v[0], py + dy*cs + dz*sn, pz + dz*cs - dy*sn]; };
+  const edgeR = (A, B, c) => out.push([R(A), R(B), c]);
+  const solidR = (v, c) => solid(v.map(R), c);
+
+  // two side frames (wood)
+  const poly = framePoly(p, sp);
+  pushExtrude(out, poly, -hw-p.tx, -hw, WOOD);
+  pushExtrude(out,  poly,  hw,  hw+p.tx, WOOD);
+  for (const [xa, xb] of [[-hw-p.tx, -hw], [hw, hw+p.tx]]) {   // frame as solids (for hiding)
+    solids.push(box(xa, xb, 0, p.armH - p.r, zf - p.legF, zf).map(shF));
+    solids.push(box(xa, xb, 0, p.armH - p.r, zb, zb + p.legB).map(shB));
+    solids.push(box(xa, xb, p.armH - p.armT, p.armH, zb + p.r, zf - p.r));
+  }
+
+  const slabY0 = p.seatH - p.seatT - p.slabH;
+  const ph = .06, ct = .03;                                   // cross-plank height / thickness
+  // a cross plank (x axis) whose height follows the seat and whose angle follows the legs
+  function crossPlank(yc, zc, h, t, sign) {
+    const y = R([0, yc, zc])[1], z = zc + sign*legShift(y);
+    const v = box(-hw, hw, y-h/2, y+h/2, z-t/2, z+t/2)
+      .map(q => [q[0], q[1], q[2] + sign*ta*(y - q[1])]);
+    solid(v, WOOD);
+    return [y, z];
+  }
+  const pyc = slabY0 - .04;
+  const F = crossPlank(pyc, zf - p.legF + .01 + ct/2, ph, ct,  1);   // joins front legs
+  const B = crossPlank(pyc, zb + p.legB - .01 - ct/2, ph, ct, -1);   // joins rear legs
+  crossPlank(slabY0 + .015, zb - .0175, .07, .035, -1);               // rear beam, behind rear legs
+
+  // middle plank on edge, front plank → back plank, 1 cm shorter than them
+  { const hm = ph - .01, z0 = B[1] + ct/2, z1 = F[1] - ct/2, y0 = B[0], y1 = F[0];
+    solid([[-.015,y0-hm/2,z0],[.015,y0-hm/2,z0],[.015,y1-hm/2,z1],[-.015,y1-hm/2,z1],
+           [-.015,y0+hm/2,z0],[.015,y0+hm/2,z0],[.015,y1+hm/2,z1],[-.015,y1+hm/2,z1]], WOOD); }
+
+  // concrete slab with softly curved front edge (moves with the seat)
+  const sz0 = zb+p.legB, sz1 = zf-p.legF, bulge = .025, S = 8, plan = [];
+  plan.push([-hw, sz0], [hw, sz0]);
+  for (let i = 0; i <= S; i++) { const u = 1 - i/S*2; plan.push([hw*u, sz1 + bulge*(1-u*u)]); }
+  const y0 = slabY0, y1 = slabY0 + p.slabH, m = plan.length;
+  solids.push(box(-hw, hw, y0, y1, sz0, sz1).map(R));
+  for (let i = 0; i < m; i++) {
+    const A = plan[i], Bq = plan[(i+1)%m];
+    edgeR([A[0],y0,A[1]],[Bq[0],y0,Bq[1]],CONCRETE);
+    edgeR([A[0],y1,A[1]],[Bq[0],y1,Bq[1]],CONCRETE);
+    if (i <= 2 || i === m-1) edgeR([A[0],y0,A[1]],[A[0],y1,A[1]],CONCRETE);
+  }
+
+  // seat cushion (leather)
+  const sy0 = y1, sy1 = p.seatH, cz0 = zb+p.legB+.01, cz1 = zf-p.legF+.005, cw = hw-.004;
+  solidR(box(-cw, cw, sy0, sy1, cz0, cz1), LEATHER);
+  const ins = .018;
+  const ti = [[-cw+ins,cz0+ins],[cw-ins,cz0+ins],[cw-ins,cz1-ins],[-cw+ins,cz1-ins]];
+  for (let i = 0; i < 4; i++) { const A = ti[i], Bq = ti[(i+1)%4]; edgeR([A[0],sy1,A[1]],[Bq[0],sy1,Bq[1]],LEATHER); }
+
+  // backrest – sits on the back of the seat, leans back tilt° (plus the seat slope)
+  const a = p.tilt*Math.PI/180, ca = Math.cos(a), sa = Math.sin(a);
+  const bt = .10, bw = hw-.004;
+  // pinned at the very back of the seat: its rear-bottom edge sits on the
+  // seat's back edge, and it pivots there as the angle changes
+  const z0 = zb + p.legB + .01;
+  const T = v => { const dz = v[2] + bt/2, dy = v[1];
+    return R([v[0], sy1 + dy*ca + dz*sa, z0 + dz*ca - dy*sa]); };
+  const bv = box(-bw, bw, 0, p.backH, -bt/2, bt/2).map(T);
+  solid(bv, LEATHER);
+  const f = [[-bw+ins,ins],[bw-ins,ins],[bw-ins,p.backH-ins],[-bw+ins,p.backH-ins]].map(q => T([q[0], q[1], bt/2]));
+  for (let i = 0; i < 4; i++) out.push([f[i], f[(i+1)%4], LEATHER]);
+
+  const top = Math.max(p.armH, ...bv.map(v => v[1]));
+  const back = Math.min(zb - sp, ...bv.map(v => v[2]));
+  return { edges: out, solids, dims: { W: p.w + 2*p.tx, D: (zf + sp) - back, H: top } };
+}
+
+/* ---------- 4. HELPERS ------------------------------------ */
+const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
+function mix(A, B, t) { const o = {}; for (const k in A) o[k] = typeof A[k] === 'number' ? A[k] + (B[k]-A[k])*t : A[k]; return o; }
+const hex2rgb = h => { h = h.replace('#',''); if (h.length===3) h = h.split('').map(c=>c+c).join('');
+  return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4),16)]; };
+
+/* ---------- 5. MOUNT -------------------------------------- */
+export function mount(host, userOpts) {
+  const O = Object.assign({}, OPTIONS, userOpts || {});
+  O.colors = Object.assign({}, OPTIONS.colors, (userOpts||{}).colors);
+  const C = [hex2rgb(O.colors.wood), hex2rgb(O.colors.leather), hex2rgb(O.colors.concrete)];
+  const GRID = hex2rgb(O.colors.grid);
+  host.innerHTML = '';
+  const wrap = document.createElement('div'); wrap.className = 'cm-wrap';
+  wrap.style.setProperty('--cm-ink', O.colors.ink); wrap.style.setProperty('--cm-dim', O.colors.dim);
+  const cv = document.createElement('canvas'); cv.setAttribute('role','img');
+  cv.setAttribute('aria-label', O.label || 'Wireframe armchair continuously changing its proportions');
+  wrap.appendChild(cv); host.appendChild(wrap);
+  const ctx = cv.getContext('2d');
+
+  let hud, nameEl, idxEl, dimEls, dots = [], btn;
+  if (O.hud) {
+    hud = document.createElement('div'); hud.className = 'cm-hud';
+    hud.innerHTML = '<div class="cm-name"><small></small><span></span></div>' +
+      '<div class="cm-dims"><b><span>W</span><em>0</em></b><b><span>D</span><em>0</em></b><b><span>H</span><em>0</em></b></div>';
+    wrap.appendChild(hud);
+    idxEl = hud.querySelector('small'); nameEl = hud.querySelector('.cm-name span');
+    dimEls = [...hud.querySelectorAll('em')]; dimEls.forEach(e => e.style.fontStyle = 'normal');
+    const dw = document.createElement('div'); dw.className = 'cm-dots';
+    KEYFRAMES.forEach(() => { const i = document.createElement('i'); dw.appendChild(i); dots.push(i); });
+    wrap.appendChild(dw);
+  }
+  let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (O.button) {
+    btn = document.createElement('button'); btn.className = 'cm-btn'; btn.type = 'button';
+    btn.textContent = paused ? 'Play' : 'Pause';
+    btn.addEventListener('click', e => { e.stopPropagation(); paused ? play() : pause(); });
+    btn.addEventListener('pointerdown', e => e.stopPropagation());
+    wrap.appendChild(btn);
+  }
+
+  let W = 0, H = 0, dpr = 1;
+  function resize() {
+    const r = host.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2);
+    W = Math.max(1, r.width); H = Math.max(1, r.height);
+    cv.width = W*dpr; cv.height = H*dpr; draw();
+  }
+  const ro = new ResizeObserver(resize); ro.observe(host);
+
+  // ---- time (only advances while playing & visible) ----
+  let t = 0, last = performance.now(), visible = true, raf = 0, userYaw = 0, userPitch = 0, sway = 0;
+  const N = KEYFRAMES.length;
+
+  function state() {
+    const phase = (t / O.period);
+    const idx = Math.floor(phase) % N, f = phase - Math.floor(phase);
+    const hold = 1 - O.morph;
+    const m = f < hold ? 0 : ease((f-hold)/O.morph);
+    const from = KEYFRAMES[idx], to = KEYFRAMES[(idx+1)%N];
+    return { p: mix(from, to, m), m, idx, from, to };
+  }
+
+  function draw() {
+    const s = state(), g = build(s.p);
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+
+    let yaw = O.yaw + userYaw, pitch = Math.max(.08, Math.min(1.2, O.pitch + userPitch));
+    // camera swings only between yawMin (near front 3/4) and yawMax (full side)
+    const lo = O.yawMin*Math.PI/180, hi = O.yawMax*Math.PI/180;
+    if (O.motion === 'sway') yaw = (lo+hi)/2 + (hi-lo)/2*Math.sin(sway*.35) + userYaw;
+    yaw = Math.max(lo, Math.min(hi, yaw));
+
+    const L = 3.4, R = .62;
+    const F = Math.min(W*.46, H*.52) * L / R * .78;
+    const cx = W/2, cy = H*.5 - H*.03;
+    const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const V = v => {
+      const x = v[0], y = v[1]-.27, z = v[2];
+      const x1 = x*cyw + z*syw, z1 = -x*syw + z*cyw;
+      return [x1, y*cp - z1*sp, y*sp + z1*cp];
+    };
+    const Pv = q => { const k = F/(L - q[2]); return [cx + q[0]*k, cy - q[1]*k, q[2]]; };
+    const P = v => Pv(V(v));
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+    // ground grid
+    if (O.grid) {
+      ctx.lineWidth = 1;
+      for (let i = -4; i <= 4; i++) {
+        const u = i*.25;
+        for (const [a,b] of [[[u,0,-1],[u,0,1]], [[-1,0,u],[1,0,u]]]) {
+          const A = P(a), B = P(b), fade = 1 - Math.abs(u)/1.1;
+          ctx.strokeStyle = `rgba(${GRID[0]},${GRID[1]},${GRID[2]},${.07*fade})`;
+          ctx.beginPath(); ctx.moveTo(A[0],A[1]); ctx.lineTo(B[0],B[1]); ctx.stroke();
+        }
+      }
+      // live footprint (dashed) – shows width × depth changing
+      const fw = g.dims.W/2, fd = g.dims.D/2, fp = [[-fw,0,-fd],[fw,0,-fd],[fw,0,fd],[-fw,0,fd]].map(P);
+      ctx.setLineDash([4,5]); ctx.strokeStyle = `rgba(${GRID[0]},${GRID[1]},${GRID[2]},.28)`;
+      ctx.beginPath(); fp.forEach((q,i) => i ? ctx.lineTo(q[0],q[1]) : ctx.moveTo(q[0],q[1])); ctx.closePath(); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // ---- hidden-line removal: each solid as 6 outward planes in view space
+    const FACES = [[0,1,2],[4,7,6],[0,4,5],[1,5,6],[2,6,7],[3,7,4]];
+    const planes = g.solids.map(sv => {
+      const w = sv.map(V), c = [0,0,0];
+      w.forEach(q => { c[0]+=q[0]/8; c[1]+=q[1]/8; c[2]+=q[2]/8; });
+      return FACES.map(([i,j,k]) => {
+        const A=w[i],B=w[j],Cc=w[k], u=[B[0]-A[0],B[1]-A[1],B[2]-A[2]], v=[Cc[0]-A[0],Cc[1]-A[1],Cc[2]-A[2]];
+        let n=[u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];
+        let h = n[0]*A[0]+n[1]*A[1]+n[2]*A[2];
+        if (n[0]*c[0]+n[1]*c[1]+n[2]*c[2] > h) { n=[-n[0],-n[1],-n[2]]; h=-h; }
+        return [n[0],n[1],n[2],h];
+      });
+    });
+    const hidden = q => {                       // ray camera (0,0,L) → q
+      const d0=q[0], d1=q[1], d2=q[2]-L;
+      for (const pl of planes) {
+        let tE = 0, tL = 1, ok = true;
+        for (const [a,b,c,h] of pl) {
+          const den = a*d0+b*d1+c*d2, num = h - c*L;
+          if (Math.abs(den) < 1e-9) { if (num < 0) { ok=false; break; } continue; }
+          const t = num/den;
+          if (den > 0) { if (t < tL) tL = t; } else { if (t > tE) tE = t; }
+          if (tE >= tL) { ok=false; break; }
+        }
+        if (ok && tE < .985 && tL > tE + 1e-4) return true;
+      }
+      return false;
+    };
+
+    // split every edge into short pieces, sort them into visible / hidden paths
+    const paths = [[new Path2D(),new Path2D()],[new Path2D(),new Path2D()],[new Path2D(),new Path2D()]];
+    for (const [a,b,c] of g.edges) {
+      const A = V(a), B = V(b), sa = Pv(A), sb = Pv(B);
+      const n = Math.max(2, Math.ceil(Math.hypot(sb[0]-sa[0], sb[1]-sa[1]) / 7));
+      let prev = sa;
+      for (let i = 1; i <= n; i++) {
+        const t = i/n, m = (i-.5)/n;
+        const Q = [A[0]+(B[0]-A[0])*t, A[1]+(B[1]-A[1])*t, A[2]+(B[2]-A[2])*t], q = Pv(Q);
+        const M = [A[0]+(B[0]-A[0])*m, A[1]+(B[1]-A[1])*m, A[2]+(B[2]-A[2])*m];
+        const pth = paths[c][hidden(M) ? 1 : 0];
+        pth.moveTo(prev[0], prev[1]); pth.lineTo(q[0], q[1]); prev = q;
+      }
+    }
+    for (let c = 0; c < 3; c++) {
+      const col = C[c];
+      ctx.lineWidth = 1; ctx.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${O.hiddenAlpha})`;
+      ctx.stroke(paths[c][1]);
+    }
+    for (let c = 0; c < 3; c++) {
+      const col = C[c];
+      ctx.lineWidth = 1.6; ctx.strokeStyle = `rgb(${col[0]},${col[1]},${col[2]})`;
+      ctx.stroke(paths[c][0]);
+    }
+
+    if (O.hud) {
+      const cur = s.m > .5 ? s.to : s.from, ci = s.m > .5 ? (s.idx+1)%N : s.idx;
+      idxEl.textContent = String(ci+1).padStart(2,'0') + ' / ' + String(N).padStart(2,'0');
+      nameEl.textContent = cur.name;
+      dimEls[0].textContent = Math.round(g.dims.W*100); dimEls[1].textContent = Math.round(g.dims.D*100);
+      dimEls[2].textContent = Math.round(g.dims.H*100) + ' cm';
+      dots.forEach((d,i) => d.classList.toggle('on', i === ci));
+    }
+  }
+
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(64, now - last); last = now;
+    if (!paused && visible) { t += dt; sway += dt/1000; }
+    draw();
+  }
+  function play()  { paused = false; if (btn) btn.textContent = 'Pause'; }
+  function pause() { paused = true;  if (btn) btn.textContent = 'Play'; }
+
+  // drag to orbit
+  let drag = null;
+  wrap.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY, userYaw, userPitch]; wrap.classList.add('cm-drag'); wrap.setPointerCapture(e.pointerId); });
+  wrap.addEventListener('pointermove', e => { if (!drag) return;
+    userYaw = drag[2] + (e.clientX - drag[0]) * .008; userPitch = drag[3] + (e.clientY - drag[1]) * .006; });
+  const end = () => { drag = null; wrap.classList.remove('cm-drag'); };
+  wrap.addEventListener('pointerup', end); wrap.addEventListener('pointercancel', end);
+
+  // don't burn CPU off-screen
+  const io = new IntersectionObserver(es => { visible = es[0].isIntersecting; }, { threshold: 0 }); io.observe(host);
+
+  resize(); raf = requestAnimationFrame(frame);
+  return { play, pause, destroy() { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); host.innerHTML = ''; } };
+}
+
+
+export { KEYFRAMES, OPTIONS };

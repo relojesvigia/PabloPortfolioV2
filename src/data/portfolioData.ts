@@ -80,6 +80,8 @@ export interface Project {
   specs: Spec[];
   /** 'dark' sets the project's slides on the dark palette (suits low-light photography). */
   theme?: 'light' | 'dark';
+  /** Shows a live 3D model in place of the concept image. 'chair-morph' = lounge chair wireframe. */
+  conceptModel?: 'chair-morph';
   images: {
     card: ImageAsset; // projects overview grid
     hero: ImageAsset; // full-width hero slide
@@ -393,6 +395,7 @@ export const projects: Project[] = [
   {
     id: 'furniture-family',
     number: '01',
+    conceptModel: 'chair-morph',
     title: 'Furniture Family',
     shortTitle: 'Furniture Family',
     subtitle: 'Furniture Design · Product Development',

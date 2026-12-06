@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { subsectionId, type Project, type TextBlock } from '@/data/portfolioData';
 import { AnnotationOverlay } from '@/components/ui/AnnotationOverlay';
+import { ChairMorph } from '@/components/ui/ChairMorph';
 import { Highlight } from '@/components/ui/Highlight';
 import { ImageMarquee } from '@/components/ui/ImageMarquee';
 import { ImageSlot } from '@/components/ui/ImageSlot';
@@ -119,12 +120,21 @@ export function ProjectDetail({ project }: { project: Project }) {
 
         <Reveal className="lg:-mr-gutter">
           <RevealItem>
-            {/* IMAGE: concept — `project-XX-concept.*` (portrait or square) */}
-            <ImageSlot image={images.concept} aspect="" frameClassName="h-[34svh] lg:h-[62svh]">
-              <AnnotationOverlay items={images.concept.annotations}>
-                {/* OVERLAY SLOT (concept) */}
-              </AnnotationOverlay>
-            </ImageSlot>
+            {project.conceptModel === 'chair-morph' ? (
+              /* LIVE MODEL: wireframe chair morphing through the design stages */
+              <ChairMorph
+                label={images.concept.alt}
+                dark={project.theme === 'dark'}
+                className="h-[40svh] lg:h-[62svh]"
+              />
+            ) : (
+              /* IMAGE: concept — `project-XX-concept.*` (portrait or square) */
+              <ImageSlot image={images.concept} aspect="" frameClassName="h-[34svh] lg:h-[62svh]">
+                <AnnotationOverlay items={images.concept.annotations}>
+                  {/* OVERLAY SLOT (concept) */}
+                </AnnotationOverlay>
+              </ImageSlot>
+            )}
           </RevealItem>
         </Reveal>
       </section>
