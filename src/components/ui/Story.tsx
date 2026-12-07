@@ -211,3 +211,17 @@ export function CompareSlider({
     </figure>
   );
 }
+
+/** Final slide: a quiet collaboration credit with the partner's logo. */
+export function StoryPartner({ partner }: { partner: NonNullable<ProjectStory['partner']> }) {
+  const logo = resolveImage(partner.logo.src);
+  return (
+    <div className="mt-4 flex items-center gap-3">
+      {logo && <img src={logo} alt={partner.logo.alt} className="h-6 w-auto" />}
+      <p className="text-[11px] leading-snug text-taupe">
+        <span className="block font-semibold uppercase tracking-[0.18em]">{partner.label}</span>
+        {partner.name}
+      </p>
+    </div>
+  );
+}

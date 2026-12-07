@@ -109,22 +109,23 @@ function build(p) {
   }
 
   const slabY0 = p.seatH - p.seatT - p.slabH;
-  const ph = .06, ct = .03;                                   // cross-plank height / thickness
-  // a cross plank (x axis) whose height follows the seat and whose angle follows the legs
+  const ph = .11, ct = .03;                                   // cross-plank height / thickness
+  // a cross plank (x axis) running the full width of the chair, bolted face-to-face against the legs;
+  // its height follows the seat and its angle follows the legs
   function crossPlank(yc, zc, h, t, sign) {
     const y = R([0, yc, zc])[1], z = zc + sign*legShift(y);
-    const v = box(-hw, hw, y-h/2, y+h/2, z-t/2, z+t/2)
+    const v = box(-hw-p.tx-.012, hw+p.tx+.012, y-h/2, y+h/2, z-t/2, z+t/2)
       .map(q => [q[0], q[1], q[2] + sign*ta*(y - q[1])]);
     solid(v, WOOD);
     return [y, z];
   }
-  const pyc = slabY0 - .04;
-  const F = crossPlank(pyc, zf - p.legF + .01 + ct/2, ph, ct,  1);   // joins front legs
-  const B = crossPlank(pyc, zb + p.legB - .01 - ct/2, ph, ct, -1);   // joins rear legs
-  crossPlank(slabY0 + .015, zb - .0175, .07, .035, -1);               // rear beam, behind rear legs
+  const pyc = slabY0 - .065;
+  const F = crossPlank(pyc, zf - p.legF - ct/2, ph, ct,  1);          // full width, against the front legs' inner face
+  const B = crossPlank(pyc, zb + p.legB + ct/2, ph, ct, -1);          // full width, against the rear legs' inner face
+  crossPlank(slabY0 + .015, zb - .0175, .105, .035, -1);               // full width, against the rear legs' outer face
 
   // middle plank on edge, front plank → back plank, 1 cm shorter than them
-  { const hm = ph - .01, z0 = B[1] + ct/2, z1 = F[1] - ct/2, y0 = B[0], y1 = F[0];
+  { const hm = .05, z0 = B[1] + ct/2, z1 = F[1] - ct/2, y0 = B[0], y1 = F[0];
     solid([[-.015,y0-hm/2,z0],[.015,y0-hm/2,z0],[.015,y1-hm/2,z1],[-.015,y1-hm/2,z1],
            [-.015,y0+hm/2,z0],[.015,y0+hm/2,z0],[.015,y1+hm/2,z1],[-.015,y1+hm/2,z1]], WOOD); }
 
