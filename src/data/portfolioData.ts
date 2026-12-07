@@ -81,6 +81,8 @@ export interface ProjectStory {
   reflection?: { quote?: string; lesson: string; next?: string };
   /** Material swatches beside the live model; part is the wireframe colour: 0 wood, 1 leather, 2 concrete. */
   materials?: { name: string; color: string; part: 0 | 1 | 2 | 3; note: string }[];
+  /** Process slide: dimensioned technical drawing, opens full size on click. */
+  drawing?: ImageAsset;
   /** Final slide: a small collaboration credit with the partner's logo. */
   partner?: { label: string; name: string; logo: ImageAsset };
   /** Process slide: drag-to-compare slider (replaces the sketch image). */
@@ -471,6 +473,11 @@ export const projects: Project[] = [
         { name: 'Concrete', color: '#8a8d8c', part: 2, note: 'Seat pan, tabletop, lamp base' },
         { name: 'Steel', color: '#6b7186', part: 3, note: 'Laser-cut plate hidden inside the backrest' },
       ],
+      drawing: {
+        src: 'project-01-drawing.png',
+        alt: 'Technical drawing of the lounge chair: top, front, side and isometric views. 64 × 70 × 61.2 cm, seat 35 cm, arms 40 cm, 8° seat, 110° back',
+        caption: 'Technical drawing · cm',
+      },
       partner: {
         label: 'In collaboration with',
         name: 'EPBS · lightweight Mexican concrete',
