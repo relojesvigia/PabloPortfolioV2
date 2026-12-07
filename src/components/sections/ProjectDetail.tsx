@@ -10,7 +10,7 @@ import { ImageMarquee } from '@/components/ui/ImageMarquee';
 import { ImageSlot } from '@/components/ui/ImageSlot';
 import { EASE, Reveal, RevealItem } from '@/components/ui/Reveal';
 import { SectionLabel } from '@/components/ui/SectionLabel';
-import { resolveImageSeries } from '@/data/imageRegistry';
+import { resolveImage, resolveImageSeries } from '@/data/imageRegistry';
 import { LABELS, STORY } from '@/data/story';
 import { CompareSlider, StoryBrief, StoryPartner, StoryLogo, StoryMaterials, StoryPivot, StoryReflection, StorySteps, StoryValues } from '@/components/ui/Story';
 
@@ -64,6 +64,7 @@ export function ProjectDetail({ project }: { project: Project }) {
   // Story layer (src/data/story.ts): each switch off = the slide as it was before.
   const sections = { ...project.sections, ...(STORY.copy ? story?.copy : undefined) } as typeof project.sections;
   const [matFocus, setMatFocus] = useState<number | null>(null);
+  const drawingUrl = resolveImage(story?.drawing?.src);
   const show = {
     brief: STORY.brief && story?.brief,
     values: STORY.values && story?.values,
@@ -72,6 +73,7 @@ export function ProjectDetail({ project }: { project: Project }) {
     materials: STORY.materials ? story?.materials : undefined,
     compare: STORY.compare ? story?.compare : undefined,
     partner: STORY.partner ? story?.partner : undefined,
+    drawing: STORY.drawing ? story?.drawing : undefined,
     reflection: STORY.reflection && story?.reflection,
   };
   if (STORY.copy && story?.copy?.process) sections.process = { ...project.sections.process, ...story.copy.process };
@@ -237,6 +239,23 @@ export function ProjectDetail({ project }: { project: Project }) {
             </RevealItem>
           )}
 
+          {/* TECHNICAL DRAWING — dimensioned views; click opens full size */}
+          {show.drawing && drawingUrl && (
+            <RevealItem>
+              <h4 className="eyebrow">{show.drawing.caption}</h4>
+              <a
+                href={drawingUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="group mt-3 block max-w-[22rem] border border-sand bg-white p-2 transition hover:border-taupe"
+              >
+                <img src={drawingUrl} alt={show.drawing.alt} loading="lazy" className="h-[17svh] w-full object-contain" />
+                <span className="mt-1 block text-right text-[10px] uppercase tracking-[0.18em] text-taupe group-hover:text-ink">
+                  Open full size ↗
+                </span>
+              </a>
+            </RevealItem>
+          )}
           {/* CAD ITERATIONS — tiny thumbnails from `project-XX-cad*`; click opens full size */}
           {cadShots.length > 0 && (
             <RevealItem>

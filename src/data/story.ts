@@ -32,6 +32,8 @@ export const STORY = {
   compare: true,
   /** Final slide: collaboration credit (EPBS concrete on Furniture) */
   partner: true,
+  /** Furniture process slide: dimensioned technical drawing */
+  drawing: true,
 };
 
 /** Handwritten section labels, original → story version. */

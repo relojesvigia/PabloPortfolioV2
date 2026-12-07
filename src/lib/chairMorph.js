@@ -21,19 +21,20 @@
      r      corner radius of the arm bend
 ------------------------------------------------------------ */
 // BASE = real VIGIA chair, from the technical drawing (VIGIA3.pdf, cm → m)
-const BASE = { w:.48, d:.70, armH:.40, seatH:.35, backH:.28, tilt:20,
+// final dimensions from the technical drawing (metres): 64 W · 70 D · 61.2 H, arms 40, seat 35, 8° seat, 110° back
+const BASE = { w:.48, d:.64, armH:.40, seatH:.35, backH:.312, tilt:10,
                tx:.08, armT:.06, legF:.08, legB:.07, r:.05, seatT:.08, slabH:.05,
                legA:0, seatA:0 };   // legA = leg splay°, seatA = seat slope°
 
 const KEYFRAMES = [
   // T = taller first model: legs +8 cm (armH / seatH), back cushion +36 % (backH)
-  { name:'01 · First model',       armH:.48, seatH:.43, backH:.38 },
-  { name:'02 · Legs splayed 5°',   armH:.48, seatH:.43, backH:.38, legA:5 },
+  { name:'01 · First model',       armH:.48, seatH:.43, backH:.42 },
+  { name:'02 · Legs splayed 5°',   armH:.48, seatH:.43, backH:.42, legA:5 },
   { name:'03 · Shorter back',      armH:.48, seatH:.43, legA:5 },
   { name:'04 · Body lowered',      armH:.48, legA:5 },          // seat drops, armrests stay
   { name:'05 · Armrests lowered',  legA:5 },
-  { name:'06 · Back reclined',     legA:5, tilt:30 },
-  { name:'07 · Seat sloped 10°',   legA:5, tilt:30, seatA:10 },
+  { name:'06 · Back reclined',     legA:5, tilt:20 },
+  { name:'07 · Seat sloped 8°',    legA:5, tilt:12, seatA:8 },   // back stays at 110° to the arms
 ].map(k => Object.assign({}, BASE, k));
 
 /* ---------- 2. OPTIONS ------------------------------------ */
