@@ -192,7 +192,8 @@ function build(p) {
      shoulder  height of the rounded shoulder     globeR  globe radius
      globeS    globe vertical stretch (1 = sphere)
 ------------------------------------------------------------ */
-const LAMP_BASE = { bodyH:.13, rBase:.058, rTop:.036, shoulder:.04, globeR:.056, globeS:1.12 };
+// final: base Ø10, body 13, globe Ø8 (≈20 tall overall)
+const LAMP_BASE = { bodyH:.13, rBase:.05, rTop:.02, shoulder:.03, globeR:.04, globeS:1 };
 const LAMP_KEYFRAMES = [
   { name:'01 · Cylinder', bodyH:.11, rBase:.05, rTop:.046, shoulder:.008, globeR:.05, globeS:1 },
   { name:'02 · Tall bell',           bodyH:.17, rBase:.056, rTop:.032, shoulder:.03, globeR:.046 },
@@ -234,7 +235,8 @@ function buildLamp(p) {
      seatH  top of the shelf        towerW / towerTop  tower width at shelf / at top
      bow  outward bulge of the sides   inset  how far the foot pulls in
 ------------------------------------------------------------ */
-const LIB_BASE = { L:1.0, d:.32, H:.58, seatH:.30, towerW:.265, towerTop:.235, bow:.035, inset:.06, t:.032, capT:.045, cush:.06 };
+// final: 100 long × 60 tall × 40 deep
+const LIB_BASE = { L:.99, d:.40, H:.60, seatH:.30, towerW:.265, towerTop:.235, bow:.035, inset:.06, t:.032, capT:.045, cush:.06 };
 const LIB_KEYFRAMES = [
   { name:'01 · Straight box',      t:.02, capT:.04, bow:0, inset:0, towerTop:.24, towerW:.24, seatH:.34, H:.54 },
   { name:'02 · Curved sides',      t:.02, capT:.04, towerTop:.24, towerW:.24, seatH:.34, H:.54 },
