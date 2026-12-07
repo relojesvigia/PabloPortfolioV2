@@ -39,6 +39,13 @@ export interface ImageAsset {
   alt: string;
   caption?: string;
   annotations?: Annotation[];
+  /**
+   * Final-product strip only: how the photos are grouped, in series order.
+   * 1 = one full-height photo, 2 = two photos stacked (top / bottom).
+   * E.g. [1, 2, 1] → photo 1 big, photos 2–3 stacked, photo 4 big.
+   * Photos past the end of the list are shown full height.
+   */
+  layout?: number[];
 }
 
 export interface TextBlock {
@@ -56,6 +63,26 @@ export interface Callout {
 export interface Spec {
   label: string;
   value: string;
+}
+
+export interface ProjectStory {
+  brief: {
+    problem: string;
+    role: string;
+    outcome: string;
+    /** Brand mark shown beside the brief: a file in src/assets/images/. */
+    logo?: ImageAsset;
+  };
+  /** Replacement copy, used while STORY.copy is on. */
+  copy?: Partial<Record<'concept' | 'ideation' | 'process' | 'final', TextBlock>>;
+  values?: string[];
+  steps?: { title: string; text: string }[];
+  pivot?: { label: string; text: string };
+  reflection?: { quote?: string; lesson: string; next?: string };
+  /** Material swatches beside the live model; part is the wireframe colour: 0 wood, 1 leather, 2 concrete. */
+  materials?: { name: string; color: string; part: 0 | 1 | 2 | 3; note: string }[];
+  /** Process slide: drag-to-compare slider (replaces the sketch image). */
+  compare?: { before: ImageAsset; after: ImageAsset };
 }
 
 export interface Project {
@@ -80,8 +107,10 @@ export interface Project {
   specs: Spec[];
   /** 'dark' sets the project's slides on the dark palette (suits low-light photography). */
   theme?: 'light' | 'dark';
-  /** Shows a live 3D model in place of the concept image. 'chair-morph' = lounge chair wireframe. */
-  conceptModel?: 'chair-morph';
+  /** Shows a live 3D model in place of the concept image. 'chair-morph' / 'lamp-morph' / 'library-morph' = wireframe of that piece. */
+  conceptModel?: 'chair-morph' | 'lamp-morph' | 'library-morph';
+  /** Design-process storytelling (switches in src/data/story.ts). */
+  story?: ProjectStory;
   images: {
     card: ImageAsset; // projects overview grid
     hero: ImageAsset; // full-width hero slide
@@ -396,6 +425,64 @@ export const projects: Project[] = [
     id: 'furniture-family',
     number: '01',
     conceptModel: 'chair-morph',
+    story: {
+      brief: {
+        problem:
+          'Furniture that feels traditional, yet stays modern and timeless for years.',
+        role: 'Designed five pieces in SolidWorks; built three of them by hand.',
+        outcome: 'Maktuf Furniture, a family for contemporary Mexican homes.',
+        logo: { src: 'project-01-brand.png', alt: 'Maktuf Furniture logo: a line drawing of the lounge chair' },
+      },
+      copy: {
+        concept: {
+          title: 'Proportion comes first',
+          body: 'Proportion is the first thing that creates beauty. The same material looks clumsy or refined depending only on its dimensions, so I tune proportion first, in parametric models.',
+          highlights: ['the first thing that creates beauty', 'in parametric models'],
+        },
+        ideation: {
+          title: 'One language, many materials',
+          body: 'Tzalam, leather, concrete and steel, joined by brass bolts left visible on purpose. Chamfered edges and thick, controlled proportions make five pieces read as one family.',
+          highlights: ['brass bolts left visible on purpose', 'thick, controlled proportions'],
+        },
+        process: {
+          title: 'SolidWorks first, workshop second',
+          body: 'Every piece was resolved in 3D first, so mistakes happened on screen, not in the workshop. The real challenge: hand-fitting the precise leg angles.',
+          highlights: ['on screen, not in the workshop'],
+        },
+        final: {
+          title: 'Maktuf Furniture',
+          body: 'Five pieces designed, three built by hand, all sharing one workshop logic.',
+          highlights: ['one workshop logic'],
+        },
+      },
+      values: ['Elegance', 'Permanence', 'Craftsmanship', 'Confidence', 'Simplicity'],
+      steps: [
+        { title: 'Parametric model', text: 'Proportions and joints resolved in 3D.' },
+        { title: 'CNC templates', text: 'MDF masters for repeatable profiles.' },
+        { title: 'Rough cut', text: 'Tzalam blanks, within 5 mm.' },
+        { title: 'Template routing', text: 'A flush-trim bit follows each template.' },
+        { title: 'Cast concrete', text: 'EPBS concrete, cured 48 h, sealed.' },
+      ],
+      materials: [
+        { name: 'Tzalam', color: '#7a4a2c', part: 0, note: 'Frames, legs, pole' },
+        { name: 'Leather', color: '#a0592c', part: 1, note: 'Seat and back cushions' },
+        { name: 'Concrete', color: '#8a8d8c', part: 2, note: 'Seat pan, tabletop, lamp base' },
+        { name: 'Steel', color: '#6b7186', part: 3, note: 'Laser-cut plate hidden inside the backrest' },
+      ],
+      compare: {
+        before: { src: 'project-01-cad-4.png', alt: 'SolidWorks model of the lounge chair, side table and floor lamp', caption: 'SolidWorks' },
+        after: { src: 'project-01-compare.jpg', alt: 'The built lounge chair, side table and floor lamp', caption: 'Built' },
+      },
+      pivot: {
+        label: 'What changed',
+        text: 'Only the floor lamp: a leaning arm became a straight 165 cm Tzalam pole on a concrete base, closer to the family’s vertical lines.',
+      },
+      reflection: {
+        quote: 'Proportion is where beauty begins.',
+        lesson: 'Four materials can work together; proportion is what makes them cohesive.',
+        next: 'Build the family around the lounge chair: more chairs and the ottoman next.',
+      },
+    },
     title: 'Furniture Family',
     shortTitle: 'Furniture Family',
     subtitle: 'Furniture Design · Product Development',
@@ -437,14 +524,14 @@ export const projects: Project[] = [
       },
     },
     specs: [
-      { label: 'Materials', value: 'Wood, leather, concrete' },
-      { label: 'Pieces', value: 'Table, lounge chair, lamp' },
-      { label: 'Fabrication', value: 'Template routing & hand finishing' },
-      { label: 'Assembly', value: 'Mechanical joinery' },
+      { label: 'Materials', value: 'Tzalam, leather, concrete, steel' },
+      { label: 'Pieces', value: '5 designed · 3 built' },
+      { label: 'Fabrication', value: 'CNC templates & routing' },
+      { label: 'Joinery', value: 'Exposed brass bolts' },
     ],
     images: {
-      card: { src: 'project-01-card.jpg', alt: 'Furniture Family lounge chair and lamp' },
-      hero: { src: 'project-01-hero.jpg', alt: 'Furniture Family table, lounge chair and lamp in a concrete room' },
+      card: { src: 'project-01-card.jpg', alt: 'Furniture Family side table, lounge chair and floor lamp on a white studio floor' },
+      hero: { src: 'project-01-hero.jpg', alt: 'Furniture Family side table, lounge chair and floor lamp on a white studio floor' },
       concept: { src: 'project-01-concept.jpg', alt: 'Wireframe 3D model of the lounge chair' },
       sketch: {
         src: 'project-01-sketch.jpg',
@@ -456,11 +543,35 @@ export const projects: Project[] = [
         alt: 'Routing a wooden part on a router table',
         caption: 'Template routing',
       },
-      final: { src: 'project-01-final.jpg', alt: 'Finished Furniture Family lounge chair, side table and lamp' },
+      final: {
+        src: 'project-01-final.jpg',
+        alt: 'Finished Furniture Family lounge chair, side table and lamp',
+        layout: [2, 1, 2, 1], // two studio views · full set · two details · with the set
+      },
     },
   },
   {
     id: 'vigia-carajo',
+    story: {
+      brief: {
+        problem: 'Create a Mexican watch brand and its first watch, with character that does not rely on trends or unnecessary details.',
+        role: 'Name, logo and visual identity; watch design, leather box and engraving.',
+        outcome: 'Vigía and Carajo, an everyday automatic built for quality and longevity.',
+      },
+      copy: {
+        concept: { title: 'No trends, no extras', body: 'Character comes from proportion and material, not decoration.', highlights: ['proportion and material'] },
+        ideation: { title: 'Brand and product as one', body: 'Name, mark and dark palette were drawn alongside the case, so neither feels added later.', highlights: ['drawn alongside the case'] },
+        process: { title: 'One decision, two places', body: 'Every choice was checked against both the watch and the brand.', highlights: ['both the watch and the brand'] },
+        final: { title: 'Carajo', body: 'Vigía’s first watch.', highlights: [] },
+      },
+      steps: [
+        { title: 'Name & logo', text: 'A name and mark that connect tradition with today.' },
+        { title: 'Visual identity', text: 'A dark palette shared by brand and product.' },
+        { title: 'Watch design', text: 'Case proportions and finishes tuned together.' },
+        { title: 'Leather box', text: 'Packaging that completes the unboxing.' },
+        { title: 'Engraving', text: 'Laser personalization that keeps the design intact.' },
+      ],
+    },
     number: '02',
     title: 'Vigía — Watch Brand',
     shortTitle: 'Vigía',
@@ -523,11 +634,36 @@ export const projects: Project[] = [
         alt: 'Flat lay of the watch, its exhibition caseback and steel bracelet',
         caption: 'Case, caseback & bracelet',
       },
-      final: { src: 'project-02-final.jpg', alt: 'Carajo watch photographs' },
+      final: {
+        src: 'project-02-final.jpg',
+        alt: 'Carajo watch photographs',
+        layout: [1, 2, 2, 1], // box · two wrist shots · two macros · caseback
+      },
     },
   },
   {
     id: 'room-lamp',
+    conceptModel: 'lamp-morph',
+    story: {
+      brief: {
+        problem: 'A small lamp for children’s rooms that feels playful, warm and approachable.',
+        role: 'Team of three, with Ana Gabriela Aguilar Maya and Maria Jose Burelo Diaz.',
+        outcome: 'A rounded ceramic lamp with glazed stripes and a soft, spherical glow.',
+      },
+      copy: {
+        concept: { title: 'Soft geometry', body: 'Rounded profiles and visual balance, scaled for a child’s room.', highlights: ['scaled for a child’s room'] },
+        ideation: { title: 'Spherical silhouettes', body: 'Proportion studies between a cylinder, a bell and a dome.', highlights: [] },
+        process: { title: 'Getting the mould right', body: 'The hard part was the gypsum: mixed precisely so the body cast and released cleanly.', highlights: ['cast and released cleanly'] },
+        final: { title: 'Room Lamp', body: 'Glazed stripes, warm glow.', highlights: [] },
+      },
+      steps: [
+        { title: '3D model', text: 'Spherical silhouettes tested for proportion.' },
+        { title: 'Printed master', text: 'A 3D-printed form for the mould.' },
+        { title: 'Plaster mould', text: 'Gypsum mixed precisely, cast and demoulded.' },
+        { title: 'Slip casting', text: 'Ceramic slip (barbotina) poured and drained.' },
+        { title: 'Glaze & fire', text: 'Striped glazes, then fired in the kiln.' },
+      ],
+    },
     number: '03',
     title: 'Room Lamp',
     shortTitle: 'Room Lamp',
@@ -555,7 +691,7 @@ export const projects: Project[] = [
             { label: 'Body Construction', text: 'Slip-cast ceramic body with smooth, rounded contours' },
             {
               label: 'Lighting Integration',
-              text: 'Spherical light source providing a warm, gentle glow for children’s rooms',
+              text: 'An opening in the body holds the spherical light source.',
             },
           ],
         },
@@ -587,14 +723,39 @@ export const projects: Project[] = [
         caption: 'Slip-cast bodies',
         annotations: [
           { x: 50, y: 85, label: 'Body Construction', note: 'Slip-cast ceramic', dx: -18, dy: -6 },
-          { x: 62, y: 35, label: 'Lighting Integration', note: 'Spherical light source', dx: -14, dy: -14 },
+          { x: 72, y: 21, label: 'Lighting Integration', note: 'Opening for the spherical light', dx: -14, dy: -14 },
         ],
       },
-      final: { src: 'project-03-final.jpg', alt: 'Room Lamps glowing in a dark room' },
+      final: {
+        src: 'project-03-final.jpg',
+        alt: 'Room Lamps glowing in a dark room',
+        layout: [1, 2], // glowing · two studio shots
+      },
     },
   },
   {
     id: 'library-chair',
+    conceptModel: 'library-morph',
+    story: {
+      brief: {
+        problem: 'A seat, a bookshelf and a play space for my nephew, in one piece of furniture at a child’s scale.',
+        role: 'Design, 3D model, cut planning and the build.',
+        outcome: 'A solid pine reading bench, made for my nephew’s room.',
+      },
+      copy: {
+        concept: { title: 'One piece, three uses', body: 'Sit, store, play.', highlights: [] },
+        ideation: { title: 'Made to a child’s scale', body: 'Stepped towers frame the seat; open cubbies keep books within reach.', highlights: ['within reach'] },
+        process: { title: 'Planned before cut', body: 'Every panel was laid out in the 3D model before a single cut.', highlights: ['before a single cut'] },
+        final: { title: 'Library Chair', body: 'Solid pine, tinted varnish, built by hand.', highlights: [] },
+      },
+      steps: [
+        { title: '3D model', text: 'Towers, seat and cubbies sized to a child.' },
+        { title: 'Cut plan', text: 'Every panel planned before cutting.' },
+        { title: 'Cut panels', text: 'Solid pine cut to the plan.' },
+        { title: 'Glue & join', text: 'Panels glued, clamped and joined.' },
+        { title: 'Finish', text: 'Sanded and sealed with a tinted varnish.' },
+      ],
+    },
     number: '04',
     title: 'Library Chair',
     shortTitle: 'Library Chair',
@@ -634,7 +795,7 @@ export const projects: Project[] = [
       { label: 'Material', value: 'Solid pine' },
       { label: 'Finish', value: 'Tinted varnish' },
       { label: 'Function', value: 'Seat & book storage' },
-      { label: 'Made for', value: 'My nephew’s room' },
+      { label: 'Scale', value: 'Child-sized' },
     ],
     images: {
       card: { src: 'project-04-card.jpg', alt: 'Library Chair in tinted pine with a white cushion' },
@@ -668,7 +829,7 @@ export const videography: Videography = {
   subtitle: 'FPV · Commercial · Short film',
   tagline: 'Three films: FPV drone footage of sports events, a site walkthrough for an industrial brand and a short film.',
   images: {
-    card: { src: 'project-05-card.jpg', alt: 'Still from the videography reel' },
+    card: { src: 'project-05-card.png', alt: 'Still from the reel: a BMX rider mid-air against a blue sky' },
   },
   videos: [
     {

@@ -26,10 +26,14 @@ const BASE = { w:.48, d:.70, armH:.40, seatH:.35, backH:.28, tilt:20,
                legA:0, seatA:0 };   // legA = leg splay°, seatA = seat slope°
 
 const KEYFRAMES = [
-  { name:'01 · First model' },
-  { name:'02 · Back reclined',   tilt:30 },
-  { name:'03 · Legs splayed 5°', tilt:30, legA:5 },
-  { name:'04 · Seat sloped 10°', tilt:30, legA:5, seatA:10 },
+  // T = taller first model: legs +8 cm (armH / seatH), back cushion +36 % (backH)
+  { name:'01 · First model',       armH:.48, seatH:.43, backH:.38 },
+  { name:'02 · Legs splayed 5°',   armH:.48, seatH:.43, backH:.38, legA:5 },
+  { name:'03 · Shorter back',      armH:.48, seatH:.43, legA:5 },
+  { name:'04 · Body lowered',      armH:.48, legA:5 },          // seat drops, armrests stay
+  { name:'05 · Armrests lowered',  legA:5 },
+  { name:'06 · Back reclined',     legA:5, tilt:30 },
+  { name:'07 · Seat sloped 10°',   legA:5, tilt:30, seatA:10 },
 ].map(k => Object.assign({}, BASE, k));
 
 /* ---------- 2. OPTIONS ------------------------------------ */
@@ -42,13 +46,13 @@ const OPTIONS = {
   grid: true, hud: true, button: true,
   hiddenAlpha: 0.13,   // 0 = hide back lines completely, 1 = full x-ray
   colors: {            // line colours – wood / leather / concrete / grid
-    wood:'#e3ad6c', leather:'#d97c46', concrete:'#8fa6b2', grid:'#ffffff',
+    wood:'#e3ad6c', leather:'#d97c46', concrete:'#8fa6b2', steel:'#b3b9d6', grid:'#ffffff',
     ink:'#d9d2c6', dim:'#7d776e'
   }
 };
 
 /* ---------- 3. GEOMETRY ----------------------------------- */
-const WOOD = 0, LEATHER = 1, CONCRETE = 2;
+const WOOD = 0, LEATHER = 1, CONCRETE = 2, STEEL = 3;
 const BOX_E = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
 const box = (x0,x1,y0,y1,z0,z1) =>
   [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]];
@@ -157,10 +161,144 @@ function build(p) {
   const f = [[-bw+ins,ins],[bw-ins,ins],[bw-ins,p.backH-ins],[-bw+ins,p.backH-ins]].map(q => T([q[0], q[1], bt/2]));
   for (let i = 0; i < 4; i++) out.push([f[i], f[(i+1)%4], LEATHER]);
 
+  // laser-cut carbon-steel plate hidden in the backrest's rear face (rounded top corners)
+  { const pw = bw, py0 = 0, py1 = p.backH, rr = .04, pz = -bt/2 - .004, pts = [];
+    pts.push([-pw, py0], [pw, py0]);
+    for (let i = 0; i <= 4; i++) { const t = i/4*Math.PI/2; pts.push([pw - rr + rr*Math.cos(t), py1 - rr + rr*Math.sin(t)]); }
+    for (let i = 0; i <= 4; i++) { const t = Math.PI/2 + i/4*Math.PI/2; pts.push([-pw + rr + rr*Math.cos(t), py1 - rr + rr*Math.sin(t)]); }
+    for (let i = 0; i < pts.length; i++) { const A = pts[i], Bq = pts[(i+1)%pts.length];
+      out.push([T([A[0], A[1], pz]), T([Bq[0], Bq[1], pz]), STEEL]); }
+    // side tabs: the plate runs out to each armrest frame and is bent 90° forward,
+    // so it bolts through the side into the armrests
+    const ty0 = 0, ty1 = .1, xs = hw - .003, fl = .07;
+    for (const sx of [-1, 1]) { const xp = sx*pw, xe = sx*xs, q = (x, y, z) => T([x, y, z]);
+      out.push([q(xp, ty0, pz), q(xe, ty0, pz), STEEL], [q(xp, ty1, pz), q(xe, ty1, pz), STEEL],          // strip to the frame
+               [q(xe, ty0, pz), q(xe, ty1, pz), STEEL],                                                   // bend line
+               [q(xe, ty0, pz), q(xe, ty0, pz + fl), STEEL], [q(xe, ty1, pz), q(xe, ty1, pz + fl), STEEL],
+               [q(xe, ty0, pz + fl), q(xe, ty1, pz + fl), STEEL]);                                       // flange
+    }
+  }
+
   const top = Math.max(p.armH, ...bv.map(v => v[1]));
   const back = Math.min(zb - sp, ...bv.map(v => v[2]));
   return { edges: out, solids, dims: { W: p.w + 2*p.tx, D: (zf + sp) - back, H: top } };
 }
+
+/* ---------- 3b. ROOM LAMP ---------------------------------
+   Slip-cast ceramic bell body with glazed stripes, glass globe on top.
+     bodyH  body height     rBase / rTop  radius at the foot / at the opening
+     shoulder  height of the rounded shoulder     globeR  globe radius
+     globeS    globe vertical stretch (1 = sphere)
+------------------------------------------------------------ */
+const LAMP_BASE = { bodyH:.13, rBase:.058, rTop:.036, shoulder:.04, globeR:.056, globeS:1.12 };
+const LAMP_KEYFRAMES = [
+  { name:'01 · Cylinder', bodyH:.11, rBase:.05, rTop:.046, shoulder:.008, globeR:.05, globeS:1 },
+  { name:'02 · Tall bell',           bodyH:.17, rBase:.056, rTop:.032, shoulder:.03, globeR:.046 },
+  { name:'03 · Squat dome',          bodyH:.09, rBase:.07, rTop:.04, shoulder:.05, globeR:.064, globeS:1 },
+  { name:'04 · Final' },
+].map(k => Object.assign({}, LAMP_BASE, k));
+
+// solid of revolution around y from a convex profile [[r,y],…] (bottom → top)
+function lathe(out, solids, prof, n, ringCol, merCol, merEvery, ringRows) {
+  const V = prof.map(([r, y]) => Array.from({ length:n }, (_, j) => {
+    const a = j/n*Math.PI*2; return [r*Math.cos(a), y, r*Math.sin(a)]; }));
+  const f = [], last = (prof.length-1)*n;
+  for (let i = 0; i < prof.length-1; i++) for (let j = 0; j < n; j++) f.push([i*n+j, i*n+(j+1)%n, (i+1)*n+j]);
+  f.push([0, 1, 2], [last, last+1, last+2]);
+  solids.push({ v: V.flat(), f });
+  for (const i of ringRows) for (let j = 0; j < n; j++) out.push([V[i][j], V[i][(j+1)%n], ringCol]);
+  for (let j = 0; j < n; j += merEvery) for (let i = 0; i < prof.length-1; i++) out.push([V[i][j], V[i+1][j], merCol]);
+}
+
+function buildLamp(p) {
+  const out = [], solids = [], n = 28;
+  // body: gently tapering wall, then a quarter-ellipse shoulder up to the opening
+  const rMid = p.rBase*.95, yS = p.bodyH - p.shoulder, body = [[p.rBase, 0], [rMid, yS]];
+  for (let i = 1; i <= 5; i++) { const a = i/5*Math.PI/2;
+    body.push([p.rTop + (rMid - p.rTop)*Math.cos(a), yS + p.shoulder*Math.sin(a)]); }
+  lathe(out, solids, body, n, WOOD, LEATHER, 2, [0, 1, body.length-1]);
+  // globe: sits in the opening, slightly egg-shaped
+  const gy = p.bodyH + p.globeR*p.globeS*.82, glob = [];
+  for (let i = 0; i <= 10; i++) { const a = -Math.PI/2*.92 + i/10*Math.PI*.92;
+    glob.push([p.globeR*Math.cos(a), gy + p.globeR*p.globeS*Math.sin(a)]); }
+  lathe(out, solids, glob, n, CONCRETE, CONCRETE, 4, [1, 3, 5, 7, 9]);
+  return { edges: out, solids, dims: { W: 2*p.rBase, D: 2*p.rBase, H: gy + p.globeR*p.globeS } };
+}
+
+/* ---------- 3c. LIBRARY CHAIR -----------------------------
+   Reading bench: bowed outer sides, two end towers, a full-length
+   shelf the cushion sits on, four cubbies below.
+     L  length (top of the sides)   d  depth    H  tower height
+     seatH  top of the shelf        towerW / towerTop  tower width at shelf / at top
+     bow  outward bulge of the sides   inset  how far the foot pulls in
+------------------------------------------------------------ */
+const LIB_BASE = { L:1.0, d:.32, H:.58, seatH:.30, towerW:.265, towerTop:.235, bow:.035, inset:.06, t:.032, capT:.045, cush:.06 };
+const LIB_KEYFRAMES = [
+  { name:'01 · Straight box',      t:.02, capT:.04, bow:0, inset:0, towerTop:.24, towerW:.24, seatH:.34, H:.54 },
+  { name:'02 · Curved sides',      t:.02, capT:.04, towerTop:.24, towerW:.24, seatH:.34, H:.54 },
+  { name:'03 · Slanted towers',    t:.02, capT:.04, seatH:.34, H:.54 },
+  { name:'04 · Lower seat',        t:.02, capT:.04 },
+  { name:'05 · Thicker panels' },
+].map(k => Object.assign({}, LIB_BASE, k));
+
+// hexahedron: x span [a0,b0] at y0 and [a1,b1] at y1
+const hexa = (a0,b0,a1,b1,y0,y1,z0,z1) =>
+  [[a0,y0,z0],[b0,y0,z0],[b0,y0,z1],[a0,y0,z1],[a1,y1,z0],[b1,y1,z0],[b1,y1,z1],[a1,y1,z1]];
+
+function buildLibrary(p) {
+  const out = [], solids = [];
+  const solid = (v, c) => { pushBox(out, v, c); solids.push(v); };
+  const z0 = -p.d/2, z1 = p.d/2, hl = p.L/2;
+  // outer face of the right side at height y (left side mirrors it)
+  const xo = y => hl - p.inset*(1 - y/p.H) + p.bow*Math.sin(Math.PI*y/p.H);
+  const xi = y => xo(y) - p.t;
+
+  // bowed side panels: drawn as a curve, hidden-line solids in 5 slices
+  const S = 10;
+  for (const s of [-1, 1]) {
+    const o = [], i = [];
+    for (let k = 0; k <= S; k++) { const y = k/S*p.H; o.push([s*xo(y), y]); i.push([s*xi(y), y]); }
+    const ring = [...o, ...i.reverse()];
+    for (const z of [z0, z1]) for (let k = 0; k < ring.length; k++) {
+      const A = ring[k], B = ring[(k+1)%ring.length]; out.push([[A[0],A[1],z],[B[0],B[1],z],WOOD]); }
+    for (const q of [o[0], o[S], i[0], i[S]]) out.push([[q[0],q[1],z0],[q[0],q[1],z1],WOOD]);
+    for (let k = 0; k < 5; k++) { const ya = k/5*p.H, yb = (k+1)/5*p.H;
+      const v = s > 0 ? hexa(xi(ya), xo(ya), xi(yb), xo(yb), ya, yb, z0, z1)
+                      : hexa(-xo(ya), -xi(ya), -xo(yb), -xi(yb), ya, yb, z0, z1);
+      solids.push(v); }
+  }
+
+  // bottom plank and seat shelf, side to side
+  solid(box(-xi(0), xi(0), 0, p.t, z0, z1), WOOD);
+  const ys = p.seatH;
+  solid(box(-xi(ys), xi(ys), ys - p.t, ys, z0, z1), WOOD);
+
+  // three dividers make four cubbies under the shelf
+  const span = xi(ys/2);
+  for (let k = 1; k <= 3; k++) { const x = -span + k/4*2*span;
+    solid(box(x - p.t/2, x + p.t/2, p.t, ys - p.t, z0 + .004, z1 - .004), WOOD); }
+
+  // towers: slanted inner wall + thick top cap, mirrored
+  for (const s of [-1, 1]) {
+    const wb = hl - p.towerW, wt = hl - p.towerTop, yt = p.H - p.capT;
+    solid(s > 0 ? hexa(wb - p.t, wb, wt - p.t, wt, ys, yt, z0, z1)
+                : hexa(-wb, -wb + p.t, -wt, -wt + p.t, ys, yt, z0, z1), WOOD);
+    solid(s > 0 ? box(wt - p.t, xo(p.H), yt, p.H, z0, z1) : box(-xo(p.H), -wt + p.t, yt, p.H, z0, z1), WOOD);
+  }
+
+  // cushion between the towers
+  const cx = hl - p.towerW - p.t - .006;
+  solid(box(-cx, cx, ys, ys + p.cush, z0 + .015, z1 - .015), LEATHER);
+
+  const W = 2*Math.max(xo(p.H), ...Array.from({ length:11 }, (_, k) => xo(k/10*p.H)));
+  return { edges: out, solids, dims: { W, D: p.d, H: p.H } };
+}
+
+const MODELS = {
+  chair:   { keyframes: KEYFRAMES,     build,               cy: .27, scale: 1,   label: 'Wireframe armchair changing its proportions' },
+  lamp:    { keyframes: LAMP_KEYFRAMES, build: buildLamp,    cy: .14, scale: .24, label: 'Wireframe ceramic lamp changing its proportions' },
+  library: { keyframes: LIB_KEYFRAMES,  build: buildLibrary, cy: .26, scale: .9, yawMin: 18, yawMax: 52, label: 'Wireframe reading bench changing its proportions' },
+};
 
 /* ---------- 4. HELPERS ------------------------------------ */
 const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
@@ -171,33 +309,41 @@ const hex2rgb = h => { h = h.replace('#',''); if (h.length===3) h = h.split('').
 /* ---------- 5. MOUNT -------------------------------------- */
 export function mount(host, userOpts) {
   const O = Object.assign({}, OPTIONS, userOpts || {});
+  const M = MODELS[O.model] || MODELS.chair, FRAMES = M.keyframes;
   O.colors = Object.assign({}, OPTIONS.colors, (userOpts||{}).colors);
-  const C = [hex2rgb(O.colors.wood), hex2rgb(O.colors.leather), hex2rgb(O.colors.concrete)];
+  const C = [hex2rgb(O.colors.wood), hex2rgb(O.colors.leather), hex2rgb(O.colors.concrete), hex2rgb(O.colors.steel)];
   const GRID = hex2rgb(O.colors.grid);
   host.innerHTML = '';
   const wrap = document.createElement('div'); wrap.className = 'cm-wrap';
   wrap.style.setProperty('--cm-ink', O.colors.ink); wrap.style.setProperty('--cm-dim', O.colors.dim);
   const cv = document.createElement('canvas'); cv.setAttribute('role','img');
-  cv.setAttribute('aria-label', O.label || 'Wireframe armchair continuously changing its proportions');
+  cv.setAttribute('aria-label', O.label || M.label);
   wrap.appendChild(cv); host.appendChild(wrap);
   const ctx = cv.getContext('2d');
 
-  let hud, nameEl, idxEl, dimEls, dots = [], btn;
+  let hud, nameEl, idxEl, dots = [], btn;
   if (O.hud) {
     hud = document.createElement('div'); hud.className = 'cm-hud';
-    hud.innerHTML = '<div class="cm-name"><small></small><span></span></div>' +
-      '<div class="cm-dims"><b><span>W</span><em>0</em></b><b><span>D</span><em>0</em></b><b><span>H</span><em>0</em></b></div>';
+    hud.innerHTML = '<div class="cm-name"><small></small><span></span></div>';
     wrap.appendChild(hud);
     idxEl = hud.querySelector('small'); nameEl = hud.querySelector('.cm-name span');
-    dimEls = [...hud.querySelectorAll('em')]; dimEls.forEach(e => e.style.fontStyle = 'normal');
     const dw = document.createElement('div'); dw.className = 'cm-dots';
-    KEYFRAMES.forEach(() => { const i = document.createElement('i'); dw.appendChild(i); dots.push(i); });
+    FRAMES.forEach((fr, k) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'cm-dot';
+      b.setAttribute('aria-label', 'Show stage ' + fr.name); b.title = fr.name;
+      b.appendChild(document.createElement('i'));
+      b.addEventListener('pointerdown', e => e.stopPropagation());
+      b.addEventListener('click', e => { e.stopPropagation(); goTo(k); });
+      dw.appendChild(b); dots.push(b);
+    });
     wrap.appendChild(dw);
   }
-  let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // always autoplay; with reduced motion only the camera stops swaying
+  let paused = false;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) O.motion = 'none';
   if (O.button) {
     btn = document.createElement('button'); btn.className = 'cm-btn'; btn.type = 'button';
-    btn.textContent = paused ? 'Play' : 'Pause';
+    btn.textContent = 'Pause';
     btn.addEventListener('click', e => { e.stopPropagation(); paused ? play() : pause(); });
     btn.addEventListener('pointerdown', e => e.stopPropagation());
     wrap.appendChild(btn);
@@ -213,33 +359,33 @@ export function mount(host, userOpts) {
 
   // ---- time (only advances while playing & visible) ----
   let t = 0, last = performance.now(), visible = true, raf = 0, userYaw = 0, userPitch = 0, sway = 0;
-  const N = KEYFRAMES.length;
+  const N = FRAMES.length;
 
   function state() {
     const phase = (t / O.period);
     const idx = Math.floor(phase) % N, f = phase - Math.floor(phase);
     const hold = 1 - O.morph;
     const m = f < hold ? 0 : ease((f-hold)/O.morph);
-    const from = KEYFRAMES[idx], to = KEYFRAMES[(idx+1)%N];
+    const from = FRAMES[idx], to = FRAMES[(idx+1)%N];
     return { p: mix(from, to, m), m, idx, from, to };
   }
 
   function draw() {
-    const s = state(), g = build(s.p);
+    const s = state(), g = M.build(s.p), k0 = M.scale;
     ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
 
     let yaw = O.yaw + userYaw, pitch = Math.max(.08, Math.min(1.2, O.pitch + userPitch));
     // camera swings only between yawMin (near front 3/4) and yawMax (full side)
-    const lo = O.yawMin*Math.PI/180, hi = O.yawMax*Math.PI/180;
+    const lo = (M.yawMin ?? O.yawMin)*Math.PI/180, hi = (M.yawMax ?? O.yawMax)*Math.PI/180;
     if (O.motion === 'sway') yaw = (lo+hi)/2 + (hi-lo)/2*Math.sin(sway*.35) + userYaw;
     yaw = Math.max(lo, Math.min(hi, yaw));
 
     const L = 3.4, R = .62;
-    const F = Math.min(W*.46, H*.52) * L / R * .78;
+    const F = Math.min(W*.46, H*.52) * L / R * .78 * (O.zoom || 1);
     const cx = W/2, cy = H*.5 - H*.03;
     const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     const V = v => {
-      const x = v[0], y = v[1]-.27, z = v[2];
+      const x = v[0]/k0, y = (v[1]-M.cy)/k0, z = v[2]/k0;
       const x1 = x*cyw + z*syw, z1 = -x*syw + z*cyw;
       return [x1, y*cp - z1*sp, y*sp + z1*cp];
     };
@@ -251,9 +397,9 @@ export function mount(host, userOpts) {
     if (O.grid) {
       ctx.lineWidth = 1;
       for (let i = -4; i <= 4; i++) {
-        const u = i*.25;
-        for (const [a,b] of [[[u,0,-1],[u,0,1]], [[-1,0,u],[1,0,u]]]) {
-          const A = P(a), B = P(b), fade = 1 - Math.abs(u)/1.1;
+        const u = i*.25*k0, e = k0;
+        for (const [a,b] of [[[u,0,-e],[u,0,e]], [[-e,0,u],[e,0,u]]]) {
+          const A = P(a), B = P(b), fade = 1 - Math.abs(i*.25)/1.1;
           ctx.strokeStyle = `rgba(${GRID[0]},${GRID[1]},${GRID[2]},${.07*fade})`;
           ctx.beginPath(); ctx.moveTo(A[0],A[1]); ctx.lineTo(B[0],B[1]); ctx.stroke();
         }
@@ -268,9 +414,9 @@ export function mount(host, userOpts) {
     // ---- hidden-line removal: each solid as 6 outward planes in view space
     const FACES = [[0,1,2],[4,7,6],[0,4,5],[1,5,6],[2,6,7],[3,7,4]];
     const planes = g.solids.map(sv => {
-      const w = sv.map(V), c = [0,0,0];
-      w.forEach(q => { c[0]+=q[0]/8; c[1]+=q[1]/8; c[2]+=q[2]/8; });
-      return FACES.map(([i,j,k]) => {
+      const w = (Array.isArray(sv) ? sv : sv.v).map(V), c = [0,0,0], nv = w.length;
+      w.forEach(q => { c[0]+=q[0]/nv; c[1]+=q[1]/nv; c[2]+=q[2]/nv; });
+      return (Array.isArray(sv) ? FACES : sv.f).map(([i,j,k]) => {
         const A=w[i],B=w[j],Cc=w[k], u=[B[0]-A[0],B[1]-A[1],B[2]-A[2]], v=[Cc[0]-A[0],Cc[1]-A[1],Cc[2]-A[2]];
         let n=[u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];
         let h = n[0]*A[0]+n[1]*A[1]+n[2]*A[2];
@@ -295,7 +441,7 @@ export function mount(host, userOpts) {
     };
 
     // split every edge into short pieces, sort them into visible / hidden paths
-    const paths = [[new Path2D(),new Path2D()],[new Path2D(),new Path2D()],[new Path2D(),new Path2D()]];
+    const paths = [0,1,2,3].map(() => [new Path2D(), new Path2D()]);
     for (const [a,b,c] of g.edges) {
       const A = V(a), B = V(b), sa = Pv(A), sb = Pv(B);
       const n = Math.max(2, Math.ceil(Math.hypot(sb[0]-sa[0], sb[1]-sa[1]) / 7));
@@ -308,14 +454,15 @@ export function mount(host, userOpts) {
         pth.moveTo(prev[0], prev[1]); pth.lineTo(q[0], q[1]); prev = q;
       }
     }
-    for (let c = 0; c < 3; c++) {
+    for (let c = 0; c < 4; c++) { const tgt = focus === null ? 1 : focus === c ? 1.6 : .12; fa[c] += (tgt - fa[c]) * .18; }
+    for (let c = 0; c < 4; c++) {
       const col = C[c];
-      ctx.lineWidth = 1; ctx.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${O.hiddenAlpha})`;
+      ctx.lineWidth = 1; ctx.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${fa[c] > 1 ? O.hiddenAlpha + (fa[c]-1)/.6*(.8-O.hiddenAlpha) : O.hiddenAlpha*fa[c]})`;
       ctx.stroke(paths[c][1]);
     }
-    for (let c = 0; c < 3; c++) {
+    for (let c = 0; c < 4; c++) {
       const col = C[c];
-      ctx.lineWidth = 1.6; ctx.strokeStyle = `rgb(${col[0]},${col[1]},${col[2]})`;
+      ctx.lineWidth = 1.6 * Math.max(1, fa[c]); ctx.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${Math.min(1,fa[c])})`;
       ctx.stroke(paths[c][0]);
     }
 
@@ -323,8 +470,6 @@ export function mount(host, userOpts) {
       const cur = s.m > .5 ? s.to : s.from, ci = s.m > .5 ? (s.idx+1)%N : s.idx;
       idxEl.textContent = String(ci+1).padStart(2,'0') + ' / ' + String(N).padStart(2,'0');
       nameEl.textContent = cur.name;
-      dimEls[0].textContent = Math.round(g.dims.W*100); dimEls[1].textContent = Math.round(g.dims.D*100);
-      dimEls[2].textContent = Math.round(g.dims.H*100) + ' cm';
       dots.forEach((d,i) => d.classList.toggle('on', i === ci));
     }
   }
@@ -332,9 +477,16 @@ export function mount(host, userOpts) {
   function frame(now) {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(64, now - last); last = now;
-    if (!paused && visible) { t += dt; sway += dt/1000; }
+    if (seek !== null) { const d = seek - t; t = Math.abs(d) < 2 ? seek : t + d * Math.min(1, dt/160); if (t === seek) seek = null; }
+    else if (!paused && visible) t += dt;
+    if (visible) sway += dt/1000;
     draw();
   }
+  let seek = null, focus = null; const fa = [1, 1, 1, 1];
+  /** emphasise one material (0 wood, 1 leather, 2 concrete); null = all */
+  function setFocus(c) { focus = c ?? null; }
+  /** jump (with a quick morph) to stage k and hold there until play() */
+  function goTo(k) { const C = N * O.period; seek = Math.floor(t / C) * C + k * O.period; pause(); }
   function play()  { paused = false; if (btn) btn.textContent = 'Pause'; }
   function pause() { paused = true;  if (btn) btn.textContent = 'Play'; }
 
@@ -350,7 +502,7 @@ export function mount(host, userOpts) {
   const io = new IntersectionObserver(es => { visible = es[0].isIntersecting; }, { threshold: 0 }); io.observe(host);
 
   resize(); raf = requestAnimationFrame(frame);
-  return { play, pause, destroy() { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); host.innerHTML = ''; } };
+  return { play, pause, goTo, setFocus, destroy() { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); host.innerHTML = ''; } };
 }
 
 
