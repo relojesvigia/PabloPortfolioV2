@@ -670,6 +670,11 @@ export const projects: Project[] = [
         process: { title: 'Getting the mould right', body: 'The hard part was the gypsum: mixed precisely so the body cast and released cleanly.', highlights: ['cast and released cleanly'] },
         final: { title: 'Room Lamp', body: 'Glazed stripes, warm glow.', highlights: [] },
       },
+      drawing: {
+        src: 'project-03-drawing.svg',
+        alt: 'Technical drawing of the Room Lamp: front, top and perspective views. Base Ø10 cm, globe Ø8 cm, body 13 cm, about 20 cm tall',
+        caption: 'Technical drawing · cm',
+      },
       steps: [
         { title: '3D model', text: 'Spherical silhouettes tested for proportion.' },
         { title: 'Printed master', text: 'A 3D-printed form for the mould.' },
@@ -761,6 +766,11 @@ export const projects: Project[] = [
         ideation: { title: 'Made to a child’s scale', body: 'Stepped towers frame the seat; open cubbies keep books within reach.', highlights: ['within reach'] },
         process: { title: 'Planned before cut', body: 'Every panel was laid out in the 3D model before a single cut.', highlights: ['before a single cut'] },
         final: { title: 'Library Chair', body: 'Solid pine, tinted varnish, built by hand.', highlights: [] },
+      },
+      drawing: {
+        src: 'project-04-drawing.svg',
+        alt: 'Technical drawing of the Library Chair: top, front, side and perspective views. 100 × 40 × 60 cm, seat shelf at 30 cm',
+        caption: 'Technical drawing · cm',
       },
       steps: [
         { title: '3D model', text: 'Towers, seat and cubbies sized to a child.' },

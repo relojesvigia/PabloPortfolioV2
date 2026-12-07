@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { Lightbox, type LightboxImage } from '@/components/ui/Lightbox';
 import { motion } from 'framer-motion';
 import { subsectionId, type Project, type TextBlock } from '@/data/portfolioData';
 import { AnnotationOverlay } from '@/components/ui/AnnotationOverlay';
@@ -65,6 +66,8 @@ export function ProjectDetail({ project }: { project: Project }) {
   const sections = { ...project.sections, ...(STORY.copy ? story?.copy : undefined) } as typeof project.sections;
   const [matFocus, setMatFocus] = useState<number | null>(null);
   const drawingUrl = resolveImage(story?.drawing?.src);
+  const [zoom, setZoom] = useState<LightboxImage | null>(null);
+  const closeZoom = useCallback(() => setZoom(null), []);
   const show = {
     brief: STORY.brief && story?.brief,
     values: STORY.values && story?.values,
@@ -243,17 +246,16 @@ export function ProjectDetail({ project }: { project: Project }) {
           {show.drawing && drawingUrl && (
             <RevealItem>
               <h4 className="eyebrow">{show.drawing.caption}</h4>
-              <a
-                href={drawingUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="group mt-3 block max-w-[22rem] border border-sand bg-white p-2 transition hover:border-taupe"
+              <button
+                type="button"
+                onClick={() => setZoom({ src: drawingUrl, alt: show.drawing!.alt, caption: show.drawing!.caption })}
+                className="group mt-3 block w-full max-w-[22rem] cursor-zoom-in text-left border border-sand bg-white p-2 transition hover:border-taupe"
               >
                 <img src={drawingUrl} alt={show.drawing.alt} loading="lazy" className="h-[17svh] w-full object-contain" />
                 <span className="mt-1 block text-right text-[10px] uppercase tracking-[0.18em] text-taupe group-hover:text-ink">
-                  Open full size ↗
+                  View full screen
                 </span>
-              </a>
+              </button>
             </RevealItem>
           )}
           {/* CAD ITERATIONS — tiny thumbnails from `project-XX-cad*`; click opens full size */}
@@ -263,11 +265,10 @@ export function ProjectDetail({ project }: { project: Project }) {
               <ul className="mt-3 flex gap-1.5">
                 {cadShots.map((url, i) => (
                   <li key={url}>
-                    <a
-                      href={url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="block h-10 w-[52px] overflow-hidden border border-sand bg-white opacity-80 transition hover:-translate-y-0.5 hover:opacity-100 focus-visible:opacity-100"
+                    <button
+                      type="button"
+                      onClick={() => setZoom({ src: url, alt: `SolidWorks model, iteration ${i + 1}`, caption: `SolidWorks · ${i + 1} / ${cadShots.length}` })}
+                      className="block h-10 cursor-zoom-in w-[52px] overflow-hidden border border-sand bg-white opacity-80 transition hover:-translate-y-0.5 hover:opacity-100 focus-visible:opacity-100"
                     >
                       <img
                         src={url}
@@ -275,7 +276,7 @@ export function ProjectDetail({ project }: { project: Project }) {
                         loading="lazy"
                         className="h-full w-full object-cover"
                       />
-                    </a>
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -360,6 +361,7 @@ export function ProjectDetail({ project }: { project: Project }) {
           </Reveal>
         )}
       </section>
+      <Lightbox image={zoom} onClose={closeZoom} />
     </article>
   );
 }
