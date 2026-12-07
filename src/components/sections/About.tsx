@@ -4,14 +4,22 @@ import { CVButton } from '@/components/layout/CVOverlay';
 import { Highlight } from '@/components/ui/Highlight';
 import { Reveal, RevealItem, revealContainer, revealItem } from '@/components/ui/Reveal';
 import { SectionLabel } from '@/components/ui/SectionLabel';
+import { APPROACH, STORY } from '@/data/story';
+import { resolveImage } from '@/data/imageRegistry';
+
+const portrait = STORY.portrait ? resolveImage('about-portrait.jpg') : undefined;
 
 /** Opening slide: name, title, statement and focus areas, with the "View CV" button. */
 export function About() {
   const [firstName, ...rest] = profile.name.split(' ');
 
   return (
-    <section id={SECTION_IDS.about} aria-label="About" className="slide relative px-gutter">
-      <div>
+    <section
+      id={SECTION_IDS.about}
+      aria-label="About"
+      className={`slide relative px-gutter ${portrait ? 'theme-dark overflow-hidden bg-canvas' : ''}`}
+    >
+      <div className={portrait ? 'relative z-10 lg:max-w-[60%]' : undefined}>
         <Reveal className="max-w-5xl">
           <RevealItem>
             <SectionLabel>{sectionCopy.about.label}</SectionLabel>
@@ -19,7 +27,7 @@ export function About() {
 
           <RevealItem
             as="h1"
-            className="text-[clamp(3rem,min(10vw,13svh),9rem)] font-light leading-[0.9] tracking-[-0.045em] text-ink"
+            className="text-[clamp(3rem,min(7vw,11svh),7.5rem)] font-light leading-[0.9] tracking-[-0.045em] text-ink"
           >
             {firstName}
             <br />
@@ -32,13 +40,13 @@ export function About() {
 
           <RevealItem
             as="p"
-            className="mt-6 max-w-3xl text-[clamp(1.2rem,min(2.4vw,3.6svh),2.1rem)] font-light leading-[1.35] tracking-[-0.01em] text-ink"
+            className="mt-5 max-w-3xl text-[clamp(1.05rem,min(1.6vw,2.9svh),1.65rem)] font-light leading-[1.35] tracking-[-0.01em] text-ink"
           >
             <Highlight text={profile.statement} terms={profile.statementHighlights} className="font-medium text-ink" />
           </RevealItem>
         </Reveal>
 
-        <Reveal as="ul" className="mt-8 grid max-w-5xl gap-8 sm:grid-cols-3 sm:gap-12">
+        <Reveal as="ul" className="mt-5 grid max-w-5xl gap-8 sm:grid-cols-3 sm:gap-12">
           {profile.pillars.map((pillar) => (
             <RevealItem as="li" key={pillar.category}>
               <h2 className="eyebrow">{pillar.category}</h2>
@@ -47,12 +55,58 @@ export function About() {
           ))}
         </Reveal>
 
-        <Reveal className="mt-8">
+        {/* STORY: how every project is approached (switch: STORY.approach) */}
+        {STORY.approach && (
+          <Reveal className="mt-5 max-w-5xl">
+            <RevealItem>
+              <h2 className="eyebrow">{APPROACH.title}</h2>
+            </RevealItem>
+            <ol className="mt-3 grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-4">
+              {APPROACH.steps.map((step, i) => (
+                <RevealItem as="li" key={step.title} className="border-t border-sand pt-2">
+                  <span className="text-[13px] font-semibold text-ink">
+                    <span className="mr-1.5 text-[10px] tracking-[0.18em] text-taupe">{String(i + 1).padStart(2, '0')}</span>
+                    {step.title}
+                  </span>
+                  <p className="mt-0.5 text-[12px] leading-snug text-taupe">{step.text}</p>
+                </RevealItem>
+              ))}
+            </ol>
+          </Reveal>
+        )}
+
+        <Reveal className="mt-5">
           <RevealItem>
             <CVButton variant="pill" />
           </RevealItem>
         </Reveal>
       </div>
+
+      {/* PORTRAIT — src/assets/images/about-portrait.*; bleeds to the right edge (switch: STORY.portrait) */}
+      {portrait && (
+        <motion.figure
+          className="relative mt-10 h-[60svh] overflow-hidden lg:absolute lg:inset-y-0 lg:right-0 lg:mt-0 lg:h-auto lg:w-[68%]"
+          initial={{ opacity: 0, scale: 1.03 }}
+          whileInView={{ opacity: 1, scale: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <img
+            src={portrait}
+            alt={`${profile.name} at a desk with a leather watch box and a steel watch`}
+            className="h-full w-full object-cover object-[40%_50%] brightness-[1.35] contrast-[1.05]"
+          />
+          {/* fade the photo's left edge (and a touch of top/bottom) into the dark slide */}
+          <div
+            aria-hidden
+            className="absolute inset-0 hidden lg:block"
+            style={{
+              background:
+                'linear-gradient(90deg, rgb(var(--color-canvas)) 0%, rgb(var(--color-canvas) / 0.85) 18%, rgb(var(--color-canvas) / 0) 55%), linear-gradient(0deg, rgb(var(--color-canvas) / 0.6) 0%, transparent 25%)',
+            }}
+          />
+        </motion.figure>
+      )}
     </section>
   );
 }

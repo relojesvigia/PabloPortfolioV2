@@ -1,11 +1,18 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { subsectionId, type Project, type TextBlock } from '@/data/portfolioData';
 import { AnnotationOverlay } from '@/components/ui/AnnotationOverlay';
+import { ChairMorph } from '@/components/ui/ChairMorph';
+
+const MORPH_MODELS = { 'chair-morph': 'chair', 'lamp-morph': 'lamp', 'library-morph': 'library' } as const;
 import { Highlight } from '@/components/ui/Highlight';
 import { ImageMarquee } from '@/components/ui/ImageMarquee';
 import { ImageSlot } from '@/components/ui/ImageSlot';
 import { EASE, Reveal, RevealItem } from '@/components/ui/Reveal';
 import { SectionLabel } from '@/components/ui/SectionLabel';
+import { resolveImageSeries } from '@/data/imageRegistry';
+import { LABELS, STORY } from '@/data/story';
+import { CompareSlider, StoryBrief, StoryLogo, StoryMaterials, StoryPivot, StoryReflection, StorySteps, StoryValues } from '@/components/ui/Story';
 
 function Copy({
   label,
@@ -53,7 +60,21 @@ function Copy({
  * arrows / sketch marks as absolutely positioned children inside it.
  */
 export function ProjectDetail({ project }: { project: Project }) {
-  const { sections, images, specs } = project;
+  const { images, specs, story } = project;
+  // Story layer (src/data/story.ts): each switch off = the slide as it was before.
+  const sections = { ...project.sections, ...(STORY.copy ? story?.copy : undefined) } as typeof project.sections;
+  const [matFocus, setMatFocus] = useState<number | null>(null);
+  const show = {
+    brief: STORY.brief && story?.brief,
+    values: STORY.values && story?.values,
+    steps: STORY.steps && story?.steps,
+    pivot: STORY.pivot && story?.pivot,
+    materials: STORY.materials ? story?.materials : undefined,
+    compare: STORY.compare ? story?.compare : undefined,
+    reflection: STORY.reflection && story?.reflection,
+  };
+  if (STORY.copy && story?.copy?.process) sections.process = { ...project.sections.process, ...story.copy.process };
+  const cadShots = resolveImageSeries(`project-${project.number}-cad`);
   const ids = {
     concept: subsectionId(project.id, 'concept'),
     process: subsectionId(project.id, 'process'),
@@ -83,7 +104,7 @@ export function ProjectDetail({ project }: { project: Project }) {
               <p className="mt-3 text-[11px] font-semibold uppercase tracking-label text-taupe">{project.subtitle}</p>
             </RevealItem>
             <RevealItem as="p" className="max-w-sm text-[15px] leading-relaxed text-espresso md:pb-2 md:text-right">
-              {project.tagline}
+              {show.brief ? null : project.tagline}
             </RevealItem>
           </Reveal>
         </header>
@@ -97,37 +118,95 @@ export function ProjectDetail({ project }: { project: Project }) {
           transition={{ duration: 1.2, ease: EASE }}
         >
           {/* IMAGE: hero — `project-XX-hero.*` (wide, ideally 16:9 or wider) */}
-          <ImageSlot image={images.hero} aspect="" frameClassName="h-[38svh] md:h-[44svh]">
+          <ImageSlot image={images.hero} aspect="" frameClassName={show.brief ? 'h-[30svh] md:h-[36svh]' : 'h-[38svh] md:h-[44svh]'}>
             <AnnotationOverlay items={images.hero.annotations}>
               {/* OVERLAY SLOT (hero) — arrows, sketch marks, notes. Example:
                   <img src={arrowSvg} alt="" className="absolute left-[12%] top-[30%] w-28" /> */}
             </AnnotationOverlay>
+            {show.brief && <StoryLogo brief={show.brief} />}
           </ImageSlot>
         </motion.div>
+
+        {/* STORY: the brief — problem, role, outcome */}
+        {show.brief && (
+          <Reveal className="mt-6 px-gutter md:mt-8">
+            <StoryBrief brief={show.brief} />
+          </Reveal>
+        )}
       </div>
 
-      {/* ── 2. CONCEPT & IDEATION — text left, image right ──── */}
+      {/* ── 2. CONCEPT & IDEATION ─────────────────────────────── */}
+      {STORY.modelStage && project.conceptModel ? (
+        /* MODEL STAGE: the live wireframe fills the slide; the text sits in its corners. */
+        <section
+          id={ids.concept}
+          aria-labelledby={`${ids.concept}-title`}
+          className="slide relative px-gutter"
+        >
+          <div className="relative flex flex-col gap-8 lg:block lg:h-[86svh]">
+            <Reveal className="order-2 lg:absolute lg:inset-x-[6%] lg:inset-y-0">
+              <RevealItem className="h-[52svh] lg:h-full">
+                <ChairMorph
+                  label={images.concept.alt}
+                  model={MORPH_MODELS[project.conceptModel]}
+                  dark={project.theme === 'dark'}
+                  zoom={0.9}
+                  focus={matFocus}
+                  className="h-full"
+                />
+              </RevealItem>
+            </Reveal>
+
+            {/* Top-left: the brief */}
+            <Reveal className="order-1 lg:pointer-events-none lg:absolute lg:left-0 lg:top-[3%] lg:max-w-[16.5rem] xl:max-w-[20rem]">
+              <Copy label={LABELS.concept} block={sections.concept} headingId={`${ids.concept}-title`} compact />
+            </Reveal>
+
+            {/* Bottom-right: the idea + design values */}
+            <Reveal className="order-3 space-y-6 lg:pointer-events-none lg:absolute lg:bottom-[2%] lg:right-0 lg:max-w-[16.5rem] xl:max-w-[20rem]">
+              <Copy label={LABELS.ideation} block={sections.ideation} compact />
+              {show.materials ? (
+                <StoryMaterials materials={show.materials} onFocus={setMatFocus} />
+              ) : (
+                show.values && <StoryValues values={show.values} />
+              )}
+            </Reveal>
+          </div>
+        </section>
+      ) : (
       <section
         id={ids.concept}
         aria-labelledby={`${ids.concept}-title`}
         className="slide grid items-center gap-10 px-gutter lg:grid-cols-2 lg:gap-20"
       >
-        <Reveal className="space-y-10">
-          <Copy label="concept" block={sections.concept} headingId={`${ids.concept}-title`} />
-          <Copy label="ideation" block={sections.ideation} />
+        <Reveal className={show.values ? 'space-y-7' : 'space-y-10'}>
+          <Copy label={LABELS.concept} block={sections.concept} headingId={`${ids.concept}-title`} />
+          <Copy label={LABELS.ideation} block={sections.ideation} />
+          {show.values && <StoryValues values={show.values} />}
         </Reveal>
 
         <Reveal className="lg:-mr-gutter">
           <RevealItem>
-            {/* IMAGE: concept — `project-XX-concept.*` (portrait or square) */}
-            <ImageSlot image={images.concept} aspect="" frameClassName="h-[34svh] lg:h-[62svh]">
-              <AnnotationOverlay items={images.concept.annotations}>
-                {/* OVERLAY SLOT (concept) */}
-              </AnnotationOverlay>
-            </ImageSlot>
+            {project.conceptModel ? (
+              /* LIVE MODEL: wireframe chair morphing through the design stages */
+              <ChairMorph
+                label={images.concept.alt}
+                model={MORPH_MODELS[project.conceptModel]}
+                dark={project.theme === 'dark'}
+                className="h-[40svh] lg:h-[62svh]"
+              />
+            ) : (
+              /* IMAGE: concept — `project-XX-concept.*` (portrait or square) */
+              <ImageSlot image={images.concept} aspect="" frameClassName="h-[34svh] lg:h-[62svh]">
+                <AnnotationOverlay items={images.concept.annotations}>
+                  {/* OVERLAY SLOT (concept) */}
+                </AnnotationOverlay>
+              </ImageSlot>
+            )}
           </RevealItem>
         </Reveal>
       </section>
+      )}
 
       {/* ── 3. DESIGN PROCESS — one screen: compact text left, two images right ─ */}
       <section
@@ -136,9 +215,11 @@ export function ProjectDetail({ project }: { project: Project }) {
         className="slide grid items-center gap-10 px-gutter lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-12 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,2fr)] xl:gap-14"
       >
         <Reveal className="space-y-8">
-          <Copy label="design process" block={sections.process} headingId={`${ids.process}-title`} compact />
+          <Copy label={LABELS.process} block={sections.process} headingId={`${ids.process}-title`} compact />
 
-          {sections.process.materials && (
+          {show.pivot && <StoryPivot pivot={show.pivot} />}
+
+          {!show.steps && sections.process.materials && (
             <RevealItem>
               <h4 className="eyebrow">{sections.process.materials.title}</h4>
               <p className="mt-3 max-w-md text-[13.5px] leading-[1.7] text-espresso">
@@ -154,20 +235,57 @@ export function ProjectDetail({ project }: { project: Project }) {
               </dl>
             </RevealItem>
           )}
+
+          {/* CAD ITERATIONS — tiny thumbnails from `project-XX-cad*`; click opens full size */}
+          {cadShots.length > 0 && (
+            <RevealItem>
+              <h4 className="eyebrow">CAD iterations · SolidWorks</h4>
+              <ul className="mt-3 flex gap-1.5">
+                {cadShots.map((url, i) => (
+                  <li key={url}>
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block h-10 w-[52px] overflow-hidden border border-sand bg-white opacity-80 transition hover:-translate-y-0.5 hover:opacity-100 focus-visible:opacity-100"
+                    >
+                      <img
+                        src={url}
+                        alt={`SolidWorks model, iteration ${i + 1}`}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </RevealItem>
+          )}
         </Reveal>
 
         <Reveal className="grid gap-6 md:grid-cols-2 md:gap-8">
+          {/* STORY: the workflow, under both images */}
+          {show.steps && (
+            <div className="order-last md:col-span-2">
+              <StorySteps steps={show.steps} />
+            </div>
+          )}
           <RevealItem>
-            {/* IMAGE: sketch — `project-XX-sketch.*` (sketches / ideation boards) */}
-            <ImageSlot image={images.sketch} aspect="" frameClassName="h-[30svh] md:h-[58svh]">
+            {/* IMAGE: sketch — `project-XX-sketch.*` (sketches / ideation boards);
+                replaced by the model-vs-build slider when the story has one */}
+            {show.compare ? (
+              <CompareSlider compare={show.compare} className={show.steps ? 'h-[26svh] md:h-[44svh]' : 'h-[30svh] md:h-[58svh]'} />
+            ) : (
+            <ImageSlot image={images.sketch} aspect="" frameClassName={show.steps ? 'h-[26svh] md:h-[44svh]' : 'h-[30svh] md:h-[58svh]'}>
               <AnnotationOverlay items={images.sketch.annotations}>
                 {/* OVERLAY SLOT (sketch) — e.g. circled details, hand-drawn arrows */}
               </AnnotationOverlay>
             </ImageSlot>
+            )}
           </RevealItem>
-          <RevealItem className="md:mt-12">
+          <RevealItem className={show.steps ? 'md:mt-8' : 'md:mt-12'}>
             {/* IMAGE: process — `project-XX-process.*` (prototype / materials diagram) */}
-            <ImageSlot image={images.process} aspect="" frameClassName="h-[30svh] md:h-[58svh]">
+            <ImageSlot image={images.process} aspect="" frameClassName={show.steps ? 'h-[26svh] md:h-[44svh]' : 'h-[30svh] md:h-[58svh]'}>
               <AnnotationOverlay items={images.process.annotations}>
                 {/* OVERLAY SLOT (process) */}
               </AnnotationOverlay>
@@ -183,14 +301,14 @@ export function ProjectDetail({ project }: { project: Project }) {
             {/* IMAGES: final — a slow sliding strip of `project-XX-final.*`,
                 `project-XX-final-2.*`, `project-XX-final-3.*`, … Add or delete
                 numbered files to change the photos; no code changes needed. */}
-            <ImageMarquee image={images.final} className="h-[46svh] md:h-[60svh]" />
+            <ImageMarquee image={images.final} className={show.reflection ? 'h-[36svh] md:h-[46svh]' : 'h-[46svh] md:h-[60svh]'} />
           </RevealItem>
         </Reveal>
 
         {/* Short caption row: title + one line on the left, key specs in a single row on the right. */}
         <Reveal className="grid gap-6 px-gutter pt-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-end lg:gap-16">
           <RevealItem>
-            <SectionLabel>final product</SectionLabel>
+            <SectionLabel>{LABELS.final}</SectionLabel>
             <h3
               id={`${ids.final}-title`}
               className="text-xl font-semibold leading-tight tracking-[-0.02em] text-ink md:text-2xl"
@@ -213,6 +331,13 @@ export function ProjectDetail({ project }: { project: Project }) {
             </dl>
           </RevealItem>
         </Reveal>
+
+        {/* STORY: reflection — what the project taught */}
+        {show.reflection && (
+          <Reveal className="px-gutter pt-6">
+            <StoryReflection reflection={show.reflection} />
+          </Reveal>
+        )}
       </section>
     </article>
   );

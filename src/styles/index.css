@@ -5,7 +5,7 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    scroll-snap-type: y proximity;
+    /* no scroll snapping: mouse wheel and touch scroll freely; the arrow keys still jump slide to slide */
     -webkit-text-size-adjust: 100%;
   }
 
@@ -47,7 +47,8 @@
     html {
       scroll-behavior: auto;
     }
-    *,
+    /* the photo strip (.marquee-track) keeps scrolling: it's slow and steady */
+    *:not(.marquee-track),
     *::before,
     *::after {
       transition-duration: 0.01ms !important;
@@ -74,21 +75,22 @@
 @layer components {
   /* One screen of the "presentation". Arrow keys jump from slide to slide. */
   .slide {
-    @apply flex min-h-[100svh] flex-col justify-center py-[max(1.5rem,5svh)];
-    scroll-snap-align: start;
+    /* sized to its content with even spacing, so free scrolling never shows big empty bands.
+       To go back to one full screen per slide: min-h-[100svh] py-[max(1.5rem,5svh)] */
+    @apply flex flex-col justify-center py-[clamp(2rem,5svh,3.5rem)];
+  }
+  /* the opening screen still fills the viewport */
+  /* final-product slides take a full screen, with the extra room at the bottom, so the next project stays out of view */
+  .slide[id$='-final'] {
+    @apply min-h-[100svh] justify-start;
+  }
+  #about.slide {
+    @apply min-h-[100svh];
   }
 
   /* Endless photo strip (ImageMarquee). The track holds two identical laps. */
   .marquee-track {
     animation: marquee var(--marquee-duration, 60s) linear infinite;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .marquee {
-      overflow-x: auto;
-    }
-    .marquee-track {
-      animation: none;
-    }
   }
 
   /* Small uppercase heading used for sub-groups (Software, Education, …) */
@@ -147,3 +149,32 @@
     display: none;
   }
 }
+
+/* ── Chair morph (live wireframe model, src/lib/chairMorph.js) ── */
+.chair-morph .cm-wrap { position: relative; width: 100%; height: 100%; overflow: hidden; touch-action: pan-y; cursor: grab; }
+.chair-morph .cm-wrap.cm-drag { cursor: grabbing; }
+.chair-morph canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* fade the floor grid out toward the edges so it has no hard border */
+.chair-morph canvas { -webkit-mask-image: radial-gradient(ellipse 60% 58% at 50% 48%, #000 55%, transparent 100%); mask-image: radial-gradient(ellipse 60% 58% at 50% 48%, #000 55%, transparent 100%); }
+.chair-morph .cm-hud {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 0 0.25rem 0.25rem;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; pointer-events: none;
+  font-family: var(--font-sans); font-size: 10px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--cm-ink);
+}
+.chair-morph .cm-name { font-size: 11px; }
+.chair-morph .cm-name small { display: block; margin-bottom: 4px; font-size: 10px; color: var(--cm-dim); }
+.chair-morph .cm-dots { position: absolute; left: 50%; bottom: 0.25rem; z-index: 5; display: flex; gap: 2px; transform: translateX(-50%); }
+.chair-morph .cm-dot { padding: 10px 4px; cursor: pointer; }
+.chair-morph .cm-dot i { display: block; width: 18px; height: 2px; background: var(--cm-dim); opacity: 0.4; transition: opacity 0.3s, background 0.3s, height 0.2s; }
+.chair-morph .cm-dot:hover i { opacity: 0.9; height: 3px; }
+.chair-morph .cm-dot.on i { background: var(--cm-ink); opacity: 1; }
+.chair-morph .cm-dot:focus-visible { outline: 2px solid var(--cm-ink); outline-offset: 1px; }
+.chair-morph .cm-btn {
+  position: absolute; top: 0; right: 0; cursor: pointer; pointer-events: auto;
+  border: 1px solid rgb(var(--color-sand)); border-radius: 999px; background: transparent; padding: 5px 12px;
+  font-family: var(--font-sans); font-size: 10px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--cm-ink);
+}
+.chair-morph .cm-btn:hover { border-color: var(--cm-ink); }
+.chair-morph .cm-btn:focus-visible { outline: 2px solid var(--cm-ink); outline-offset: 3px; }
