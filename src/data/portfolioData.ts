@@ -81,6 +81,8 @@ export interface ProjectStory {
   reflection?: { quote?: string; lesson: string; next?: string };
   /** Material swatches beside the live model; part is the wireframe colour: 0 wood, 1 leather, 2 concrete. */
   materials?: { name: string; color: string; part: 0 | 1 | 2 | 3; note: string }[];
+  /** Final slide: a small collaboration credit with the partner's logo. */
+  partner?: { label: string; name: string; logo: ImageAsset };
   /** Process slide: drag-to-compare slider (replaces the sketch image). */
   compare?: { before: ImageAsset; after: ImageAsset };
 }
@@ -469,6 +471,11 @@ export const projects: Project[] = [
         { name: 'Concrete', color: '#8a8d8c', part: 2, note: 'Seat pan, tabletop, lamp base' },
         { name: 'Steel', color: '#6b7186', part: 3, note: 'Laser-cut plate hidden inside the backrest' },
       ],
+      partner: {
+        label: 'In collaboration with',
+        name: 'EPBS · lightweight Mexican concrete',
+        logo: { src: 'project-01-epbs.png', alt: 'EPBS logo' },
+      },
       compare: {
         before: { src: 'project-01-cad-4.png', alt: 'SolidWorks model of the lounge chair, side table and floor lamp', caption: 'SolidWorks' },
         after: { src: 'project-01-compare.jpg', alt: 'The built lounge chair, side table and floor lamp', caption: 'Built' },

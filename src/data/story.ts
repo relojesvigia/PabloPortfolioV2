@@ -30,6 +30,8 @@ export const STORY = {
   materials: true,
   /** Furniture: drag-to-compare SolidWorks model vs. the build */
   compare: true,
+  /** Final slide: collaboration credit (EPBS concrete on Furniture) */
+  partner: true,
 };
 
 /** Handwritten section labels, original → story version. */

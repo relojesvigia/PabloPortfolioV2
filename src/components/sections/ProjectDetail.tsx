@@ -12,7 +12,7 @@ import { EASE, Reveal, RevealItem } from '@/components/ui/Reveal';
 import { SectionLabel } from '@/components/ui/SectionLabel';
 import { resolveImageSeries } from '@/data/imageRegistry';
 import { LABELS, STORY } from '@/data/story';
-import { CompareSlider, StoryBrief, StoryLogo, StoryMaterials, StoryPivot, StoryReflection, StorySteps, StoryValues } from '@/components/ui/Story';
+import { CompareSlider, StoryBrief, StoryPartner, StoryLogo, StoryMaterials, StoryPivot, StoryReflection, StorySteps, StoryValues } from '@/components/ui/Story';
 
 function Copy({
   label,
@@ -71,6 +71,7 @@ export function ProjectDetail({ project }: { project: Project }) {
     pivot: STORY.pivot && story?.pivot,
     materials: STORY.materials ? story?.materials : undefined,
     compare: STORY.compare ? story?.compare : undefined,
+    partner: STORY.partner ? story?.partner : undefined,
     reflection: STORY.reflection && story?.reflection,
   };
   if (STORY.copy && story?.copy?.process) sections.process = { ...project.sections.process, ...story.copy.process };
@@ -318,6 +319,7 @@ export function ProjectDetail({ project }: { project: Project }) {
             <p className="mt-2 max-w-md text-[14px] leading-relaxed text-espresso">
               <Highlight text={sections.final.body} terms={sections.final.highlights} />
             </p>
+            {show.partner && <StoryPartner partner={show.partner} />}
           </RevealItem>
 
           <RevealItem>
